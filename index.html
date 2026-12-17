@@ -359,10 +359,10 @@
                 <span class="hidden lg:inline">Khóa Admin</span>
             </button>
 
-            <!-- End Session Button (Requires confirmation before resetting) -->
-            <button type="button" id="endSessionBtn" title="Kết thúc phiên trò chuyện và làm mới" class="px-2.5 py-2 rounded-xl text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10 border border-rose-200/60 dark:border-rose-500/20 transition-colors flex items-center gap-1.5 text-xs font-semibold">
+            <!-- End Session Button (1st click: thank-you reply; 2nd click: exit & reset) -->
+            <button type="button" id="endSessionBtn" title="Nhấn 1 lần để gửi lời cảm ơn, nhấn lần 2 để thoát và làm mới" class="px-2.5 py-2 rounded-xl text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10 border border-rose-200/60 dark:border-rose-500/20 transition-colors flex items-center gap-1.5 text-xs font-semibold">
                 <i data-lucide="log-out" class="w-4 h-4"></i>
-                <span>Kết thúc</span>
+                <span id="endSessionBtnLabel">Kết thúc</span>
             </button>
 
             <!-- Seasonal Effect Toggle Button (Shown when an annual event is active) -->
@@ -1119,6 +1119,33 @@ function doPost(e) {
         let draftQaScenarios = [];
         let chatHistories = { student: [], manager: [] };
         let isGenerating = false;
+        let hasSentInitialGreeting = false;
+        let endSessionPendingExit = false;
+
+        function resetEndSessionButtonState() {
+            endSessionPendingExit = false;
+            const btn = document.getElementById('endSessionBtn');
+            const lbl = document.getElementById('endSessionBtnLabel');
+            if (lbl) lbl.textContent = 'Kết thúc';
+            if (btn) {
+                btn.classList.remove('bg-rose-600', 'text-white', 'hover:bg-rose-700', 'border-rose-600');
+                btn.classList.add('text-rose-600', 'hover:bg-rose-50', 'dark:text-rose-400', 'dark:hover:bg-rose-500/10', 'border-rose-200/60', 'dark:border-rose-500/20');
+            }
+        }
+
+        function triggerInitialGreetingIfNeeded() {
+            if (hasSentInitialGreeting || isGenerating) return;
+            if (Array.isArray(chatHistories.student) && chatHistories.student.length > 0) {
+                hasSentInitialGreeting = true;
+                return;
+            }
+            hasSentInitialGreeting = true;
+            const greetingText = `Xin chào UEHer! 👋 Tôi là Trợ lý AI của **Ban Chăm sóc người học (DSA) - UEH**.\n\n` +
+                `Bạn có thể nhập trực tiếp câu hỏi hoặc gõ **"/"** để chọn nhanh các câu hỏi mẫu có sẵn. Tôi có thể hỗ trợ gì cho bạn hôm nay?`;
+            chatHistories.student.push({ role: 'model', parts: [{ text: greetingText }], isAutoGreeting: true });
+            saveChatsToStorage();
+            appendMessageElement('model', greetingText);
+        }
 
         function updateCloudBadge(text, isOnline) {
             const badge = document.getElementById('cloudSyncStatusBadge');
@@ -1590,8 +1617,11 @@ function doPost(e) {
             // Step 2 (Primary): Use Gemini AI to understand the question and analyze uploaded docs + KB + scenarios
             const activeApiKey = (studentConfig.geminiApiKey || INTEGRATED_GEMINI_KEY || '').trim();
             const canUseServerProxy = window.location.protocol.startsWith('http') && !window.location.hostname.includes('github.io');
+            const firstUserIdx = contents.findIndex(m => m && m.role === 'user');
+            const apiContents = (firstUserIdx >= 0 ? contents.slice(firstUserIdx) : contents)
+                .map(m => ({ role: m.role, parts: m.parts }));
             const payload = {
-                contents: contents,
+                contents: apiContents,
                 systemInstruction: { parts: [{ text: buildStudentSystemInstruction() }] },
                 generationConfig: { temperature: 0.2 }
             };
@@ -1951,6 +1981,7 @@ function doPost(e) {
             if (!text || isGenerating) return;
 
             isGenerating = true;
+            resetEndSessionButtonState();
             const suggestionBar = document.getElementById('keywordSuggestionBar');
             if (suggestionBar) {
                 suggestionBar.classList.add('hidden');
@@ -2706,7 +2737,16 @@ function doPost(e) {
         }
 
         if (messageInput) {
+            messageInput.addEventListener('focus', () => {
+                triggerInitialGreetingIfNeeded();
+            });
+
+            messageInput.addEventListener('click', () => {
+                triggerInitialGreetingIfNeeded();
+            });
+
             messageInput.addEventListener('input', function() {
+                triggerInitialGreetingIfNeeded();
                 this.style.height = 'auto';
                 this.style.height = Math.min(this.scrollHeight, 144) + 'px';
                 if (sendBtn) sendBtn.disabled = this.value.trim().length === 0 || isGenerating;
@@ -2729,10 +2769,34 @@ function doPost(e) {
             });
         }
 
-        if (endSessionBtn && confirmModal) {
+        if (endSessionBtn) {
             endSessionBtn.addEventListener('click', () => {
-                confirmModal.classList.remove('hidden');
-                confirmModal.classList.add('flex');
+                if (isGenerating) return;
+                if (!endSessionPendingExit) {
+                    endSessionPendingExit = true;
+                    const farewellText = appendMandatoryDsaFooter(
+                        `Cảm ơn bạn đã sử dụng Trợ lý AI của **Ban Chăm sóc người học (DSA) - UEH**! 💙\n\n` +
+                        `Chúc bạn học tập thật tốt và có nhiều trải nghiệm ý nghĩa tại UEH. Nếu cần hỗ trợ thêm, bạn có thể nhắn tiếp bất cứ lúc nào, hoặc **nhấn nút "Kết thúc" thêm 1 lần nữa để thoát và làm mới phiên trò chuyện**.`
+                    );
+                    chatHistories.student.push({ role: 'model', parts: [{ text: farewellText }] });
+                    saveChatsToStorage();
+                    appendMessageElement('model', farewellText);
+
+                    const lbl = document.getElementById('endSessionBtnLabel');
+                    if (lbl) lbl.textContent = 'Nhấn lần nữa để thoát';
+                    endSessionBtn.classList.remove('text-rose-600', 'hover:bg-rose-50', 'dark:text-rose-400', 'dark:hover:bg-rose-500/10', 'border-rose-200/60', 'dark:border-rose-500/20');
+                    endSessionBtn.classList.add('bg-rose-600', 'text-white', 'hover:bg-rose-700', 'border-rose-600');
+                    showToast('Đã gửi lời cảm ơn. Nhấn "Kết thúc" lần nữa để thoát phiên.');
+                    return;
+                }
+
+                chatHistories.student = [];
+                hasSentInitialGreeting = false;
+                resetEndSessionButtonState();
+                saveChatsToStorage();
+                renderMessagesForCurrentRole();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                showToast('Đã kết thúc phiên và làm mới cuộc trò chuyện!');
             });
         }
 
@@ -2746,6 +2810,8 @@ function doPost(e) {
         if (confirmClearBtn && confirmModal) {
             confirmClearBtn.addEventListener('click', () => {
                 chatHistories.student = [];
+                hasSentInitialGreeting = false;
+                resetEndSessionButtonState();
                 saveChatsToStorage();
                 renderMessagesForCurrentRole();
                 confirmModal.classList.add('hidden');
