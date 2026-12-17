@@ -311,6 +311,10 @@
 <body class="ueh-ambient-bg bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 min-h-screen flex flex-col">
     <!-- Fullscreen Seasonal Particle Canvas (Non-blocking) -->
     <canvas id="seasonalEffectsCanvas" aria-hidden="true"></canvas>
+    <!-- Hidden YouTube Background Music Player -->
+    <div id="ytBgmPlayerWrap" style="position:fixed;bottom:0;left:0;width:1px;height:1px;opacity:0.01;pointer-events:none;overflow:hidden;z-index:-1;" aria-hidden="true">
+        <div id="ytBgmPlayer"></div>
+    </div>
 
     <!-- Header (Sticky Top so page scrolls freely) -->
     <header class="sticky top-0 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-ueh-teal/15 dark:border-ueh-tealLight/20 px-3 py-3 sm:px-6 flex flex-wrap items-center justify-between gap-2 z-30 shrink-0">
@@ -837,7 +841,7 @@ function doPost(e) {
                                     <option value="summer">☀️ Nhạc Mùa hè Acoustic êm ái</option>
                                     <option value="halloween">🎃 Nhạc Halloween huyền bí nhẹ</option>
                                     <option value="lofi">🎧 Nhạc Lo-fi học tập thư giãn</option>
-                                    <option value="custom">🔗 Dùng link file nhạc (.mp3 / .ogg) tự chọn</option>
+                                    <option value="custom">🎬 Link YouTube hoặc file nhạc (.mp3 / .ogg) tự chọn</option>
                                 </select>
                             </div>
                             <div>
@@ -848,8 +852,9 @@ function doPost(e) {
                             </div>
                         </div>
                         <div id="cfgBgmCustomUrlWrap" class="hidden">
-                            <label for="cfgBgmCustomUrl" class="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">Link file nhạc nền (URL trực tiếp .mp3 / .ogg)</label>
-                            <input type="url" id="cfgBgmCustomUrl" placeholder="https://example.com/nhac-nen-nhe.mp3" class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:border-ueh-teal focus:outline-none" />
+                            <label for="cfgBgmCustomUrl" class="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">Link YouTube hoặc file nhạc nền (.mp3 / .ogg)</label>
+                            <input type="url" id="cfgBgmCustomUrl" oninput="updateBgmUrlHint()" placeholder="https://www.youtube.com/watch?v=... hoặc https://youtu.be/... hoặc .mp3" class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:border-ueh-teal focus:outline-none" />
+                            <p id="cfgBgmUrlHint" class="text-[10px] text-slate-500 dark:text-slate-400 mt-1"></p>
                         </div>
                     </div>
                 </div>
@@ -2359,6 +2364,7 @@ function doPost(e) {
             const bgmUrlEl = document.getElementById('cfgBgmCustomUrl');
             if (bgmUrlEl) bgmUrlEl.value = studentConfig.bgmCustomUrl || '';
             toggleCustomBgmUrlVisibility();
+            updateBgmUrlHint();
 
             const modal = document.getElementById('managerConfigModal');
             modal.classList.remove('hidden');
@@ -2838,7 +2844,7 @@ function doPost(e) {
                 emoji: '🎄',
                 icon: '❄️',
                 bodyClass: 'theme-christmas',
-                lights: ['#ef4444', '#22c55e', '#facc15', '#38bdf8', '#f97316'],
+                lights: ['#fef08a', '#fde047', '#fca5a5', '#86efac', '#bae6fd'],
                 badgeClass: 'bg-gradient-to-r from-rose-600 to-emerald-600 text-white'
             },
             tet: {
@@ -2988,111 +2994,118 @@ function doPost(e) {
         }
 
         function createSeasonalParticle(effect, width, height, startFromTop = false) {
-            const y = startFromTop ? -20 - Math.random() * 40 : Math.random() * height;
+            const y = startFromTop ? -25 - Math.random() * 45 : Math.random() * height;
             const x = Math.random() * width;
             if (effect === 'christmas') {
-                const isCrystal = Math.random() < 0.18;
+                const roll = Math.random();
+                const kind = roll < 0.24 ? 'crystal' : (roll < 0.36 ? 'star' : 'orb');
+                const depth = 0.55 + Math.random() * 0.65;
                 return {
                     x, y,
-                    r: isCrystal ? 4 + Math.random() * 3.5 : 1.6 + Math.random() * 3.4,
-                    vy: 0.65 + Math.random() * 1.25,
-                    vx: (Math.random() - 0.5) * 0.5,
+                    kind,
+                    r: kind === 'crystal' ? (5 + Math.random() * 4) : (kind === 'star' ? (3.5 + Math.random() * 3) : (2 + Math.random() * 3.8 * depth)),
+                    vy: (0.45 + Math.random() * 0.9) * depth,
+                    vx: (Math.random() - 0.5) * 0.45,
                     swayPhase: Math.random() * Math.PI * 2,
-                    swaySpeed: 0.015 + Math.random() * 0.02,
-                    alpha: 0.45 + Math.random() * 0.5,
-                    isCrystal,
+                    swaySpeed: 0.014 + Math.random() * 0.018,
+                    alpha: kind === 'star' ? (0.45 + Math.random() * 0.4) : (0.38 + Math.random() * 0.48),
                     rot: Math.random() * Math.PI * 2,
-                    rotSpeed: (Math.random() - 0.5) * 0.02
+                    rotSpeed: (Math.random() - 0.5) * 0.016
                 };
             }
             if (effect === 'tet' || effect === 'blossom') {
                 const palette = effect === 'tet'
                     ? ['#facc15', '#fde047', '#fb7185', '#f43f5e']
-                    : ['#f472b6', '#fb7185', '#f9a8d4', '#38bdf8'];
+                    : ['#f472b6', '#fb7185', '#fbcfe8', '#38bdf8'];
+                const isSparkle = Math.random() < 0.22;
                 return {
                     x, y,
-                    r: 4 + Math.random() * 4.5,
-                    vy: 0.8 + Math.random() * 1.3,
-                    vx: (Math.random() - 0.35) * 0.7,
+                    isSparkle,
+                    r: isSparkle ? (3 + Math.random() * 2.5) : (5.5 + Math.random() * 4.5),
+                    vy: 0.6 + Math.random() * 0.95,
+                    vx: (Math.random() - 0.32) * 0.65,
                     swayPhase: Math.random() * Math.PI * 2,
-                    swaySpeed: 0.02 + Math.random() * 0.02,
-                    alpha: 0.65 + Math.random() * 0.3,
+                    swaySpeed: 0.018 + Math.random() * 0.02,
+                    alpha: 0.6 + Math.random() * 0.32,
                     color: palette[Math.floor(Math.random() * palette.length)],
                     rot: Math.random() * Math.PI * 2,
-                    rotSpeed: (Math.random() - 0.5) * 0.04
+                    rotSpeed: (Math.random() - 0.5) * 0.025
                 };
             }
             if (effect === 'newyear') {
                 const palette = ['#facc15', '#38bdf8', '#f43f5e', '#a855f7', '#34d399', '#fb923c'];
                 return {
                     x, y,
+                    isStar: Math.random() < 0.45,
                     r: 4 + Math.random() * 4,
-                    vy: 1.1 + Math.random() * 1.7,
-                    vx: (Math.random() - 0.5) * 1.1,
+                    vy: 0.85 + Math.random() * 1.25,
+                    vx: (Math.random() - 0.5) * 0.85,
                     swayPhase: Math.random() * Math.PI * 2,
-                    swaySpeed: 0.03 + Math.random() * 0.03,
-                    alpha: 0.7 + Math.random() * 0.3,
+                    swaySpeed: 0.025 + Math.random() * 0.025,
+                    alpha: 0.65 + Math.random() * 0.3,
                     color: palette[Math.floor(Math.random() * palette.length)],
                     rot: Math.random() * Math.PI * 2,
-                    rotSpeed: (Math.random() - 0.5) * 0.08
+                    rotSpeed: (Math.random() - 0.5) * 0.05
                 };
             }
             if (effect === 'valentine') {
-                const palette = ['#f43f5e', '#ec4899', '#fb7185'];
+                const palette = ['#f43f5e', '#ec4899', '#fb7185', '#fda4af'];
                 return {
                     x, y,
-                    r: 5 + Math.random() * 5,
-                    vy: 0.7 + Math.random() * 1.1,
-                    vx: (Math.random() - 0.5) * 0.5,
+                    r: 5.5 + Math.random() * 4.5,
+                    vy: 0.55 + Math.random() * 0.9,
+                    vx: (Math.random() - 0.5) * 0.45,
                     swayPhase: Math.random() * Math.PI * 2,
-                    swaySpeed: 0.02 + Math.random() * 0.02,
-                    alpha: 0.55 + Math.random() * 0.35,
+                    swaySpeed: 0.018 + Math.random() * 0.018,
+                    alpha: 0.48 + Math.random() * 0.38,
                     color: palette[Math.floor(Math.random() * palette.length)]
                 };
             }
             if (effect === 'midautumn') {
-                const palette = ['#fbbf24', '#f59e0b', '#fde047', '#fb923c'];
+                const palette = ['#fbbf24', '#f59e0b', '#fde047', '#fb7185'];
                 return {
                     x, y,
-                    r: 4 + Math.random() * 5,
-                    vy: 0.45 + Math.random() * 0.85,
-                    vx: (Math.random() - 0.5) * 0.4,
+                    r: 4.5 + Math.random() * 4.5,
+                    vy: 0.4 + Math.random() * 0.75,
+                    vx: (Math.random() - 0.5) * 0.38,
                     swayPhase: Math.random() * Math.PI * 2,
-                    swaySpeed: 0.015 + Math.random() * 0.02,
-                    alpha: 0.55 + Math.random() * 0.4,
+                    swaySpeed: 0.015 + Math.random() * 0.018,
+                    alpha: 0.55 + Math.random() * 0.38,
                     color: palette[Math.floor(Math.random() * palette.length)],
-                    isLantern: Math.random() < 0.35
+                    isLantern: Math.random() < 0.38
                 };
             }
             if (effect === 'summer') {
-                const palette = ['#fde047', '#facc15', '#4ade80', '#38bdf8', '#fb923c'];
+                const palette = ['#fde047', '#fef08a', '#4ade80', '#38bdf8', '#86efac'];
+                const isSunMote = Math.random() < 0.6;
                 return {
                     x, y,
-                    r: 3 + Math.random() * 4.5,
-                    vy: 0.45 + Math.random() * 0.85,
-                    vx: (Math.random() - 0.35) * 0.6,
+                    r: isSunMote ? (6 + Math.random() * 8) : (5 + Math.random() * 4),
+                    vy: 0.4 + Math.random() * 0.75,
+                    vx: (Math.random() - 0.35) * 0.55,
                     swayPhase: Math.random() * Math.PI * 2,
-                    swaySpeed: 0.018 + Math.random() * 0.02,
-                    alpha: 0.45 + Math.random() * 0.4,
+                    swaySpeed: 0.015 + Math.random() * 0.018,
+                    alpha: isSunMote ? (0.22 + Math.random() * 0.25) : (0.52 + Math.random() * 0.32),
                     color: palette[Math.floor(Math.random() * palette.length)],
-                    isSunMote: Math.random() < 0.55,
+                    isSunMote,
                     rot: Math.random() * Math.PI * 2,
-                    rotSpeed: (Math.random() - 0.5) * 0.03
+                    rotSpeed: (Math.random() - 0.5) * 0.025
                 };
             }
             // halloween
-            const hPalette = ['#f97316', '#ea580c', '#a855f7', '#eab308'];
+            const hPalette = ['#f97316', '#ea580c', '#c084fc', '#facc15'];
             return {
                 x, y,
-                r: 4.5 + Math.random() * 4.5,
-                vy: 0.8 + Math.random() * 1.2,
-                vx: (Math.random() - 0.4) * 0.8,
+                isWisp: Math.random() < 0.35,
+                r: 5 + Math.random() * 4.5,
+                vy: 0.65 + Math.random() * 0.95,
+                vx: (Math.random() - 0.4) * 0.65,
                 swayPhase: Math.random() * Math.PI * 2,
-                swaySpeed: 0.02 + Math.random() * 0.02,
-                alpha: 0.65 + Math.random() * 0.3,
+                swaySpeed: 0.018 + Math.random() * 0.02,
+                alpha: 0.55 + Math.random() * 0.32,
                 color: hPalette[Math.floor(Math.random() * hPalette.length)],
                 rot: Math.random() * Math.PI * 2,
-                rotSpeed: (Math.random() - 0.5) * 0.04
+                rotSpeed: (Math.random() - 0.5) * 0.03
             };
         }
 
@@ -3122,25 +3135,121 @@ function doPost(e) {
                 canvas.dataset.resizeBound = '1';
             }
 
-            const countMap = { low: 26, medium: 52, high: 86 };
-            const total = countMap[intensity] || 52;
+            const countMap = { low: 24, medium: 44, high: 72 };
+            const total = countMap[intensity] || 44;
             seasonalParticles = Array.from({ length: total }, () =>
                 createSeasonalParticle(effect, canvas.width, canvas.height, false)
             );
 
-            const drawCrystal = (p) => {
+            const drawBranchedSnowflake = (p, isDark) => {
                 ctx.save();
                 ctx.translate(p.x, p.y);
                 ctx.rotate(p.rot);
-                ctx.strokeStyle = `rgba(255, 255, 255, ${p.alpha})`;
-                ctx.lineWidth = 1.2;
+                const stroke = isDark ? `rgba(255, 255, 255, ${p.alpha})` : `rgba(125, 211, 252, ${Math.min(0.95, p.alpha + 0.2)})`;
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = 1.25;
+                ctx.lineCap = 'round';
+                ctx.shadowColor = isDark ? 'rgba(255,255,255,0.55)' : 'rgba(56,189,248,0.4)';
+                ctx.shadowBlur = 6;
                 for (let i = 0; i < 6; i++) {
                     ctx.rotate(Math.PI / 3);
                     ctx.beginPath();
                     ctx.moveTo(0, 0);
                     ctx.lineTo(0, -p.r);
+                    ctx.moveTo(0, -p.r * 0.58);
+                    ctx.lineTo(-p.r * 0.26, -p.r * 0.8);
+                    ctx.moveTo(0, -p.r * 0.58);
+                    ctx.lineTo(p.r * 0.26, -p.r * 0.8);
                     ctx.stroke();
                 }
+                ctx.restore();
+            };
+
+            const drawFourPointStar = (x, y, r, color, alpha, rot = 0) => {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(rot);
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = color;
+                ctx.shadowColor = color;
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                for (let i = 0; i < 8; i++) {
+                    const rad = i % 2 === 0 ? r : r * 0.32;
+                    const ang = (i * Math.PI) / 4;
+                    if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+                    else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            };
+
+            const drawFivePetalFlower = (p) => {
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rot);
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                for (let i = 0; i < 5; i++) {
+                    ctx.rotate((Math.PI * 2) / 5);
+                    ctx.beginPath();
+                    ctx.ellipse(0, -p.r * 0.52, p.r * 0.34, p.r * 0.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.beginPath();
+                ctx.arc(0, 0, p.r * 0.22, 0, Math.PI * 2);
+                ctx.fillStyle = '#fef08a';
+                ctx.fill();
+                ctx.restore();
+            };
+
+            const drawLeaf = (p) => {
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rot || 0);
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.moveTo(-p.r, 0);
+                ctx.quadraticCurveTo(0, -p.r * 0.72, p.r, 0);
+                ctx.quadraticCurveTo(0, p.r * 0.72, -p.r, 0);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.moveTo(-p.r * 0.8, 0);
+                ctx.lineTo(p.r * 0.8, 0);
+                ctx.stroke();
+                ctx.restore();
+            };
+
+            const drawMiniLantern = (p) => {
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.globalAlpha = p.alpha;
+                const w = p.r * 1.45;
+                const h = p.r * 1.85;
+                const grad = ctx.createRadialGradient(0, 0, 1, 0, 0, h * 0.8);
+                grad.addColorStop(0, '#fef9c3');
+                grad.addColorStop(0.5, p.color);
+                grad.addColorStop(1, '#dc2626');
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 12;
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, w * 0.55, h * 0.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#92400e';
+                ctx.fillRect(-w * 0.25, -h * 0.55, w * 0.5, 2.2);
+                ctx.fillRect(-w * 0.25, h * 0.48, w * 0.5, 2.2);
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 1.1;
+                ctx.beginPath();
+                ctx.moveTo(0, h * 0.54);
+                ctx.lineTo(0, h * 0.88);
+                ctx.stroke();
                 ctx.restore();
             };
 
@@ -3149,7 +3258,9 @@ function doPost(e) {
                 ctx.translate(p.x, p.y);
                 ctx.globalAlpha = p.alpha;
                 ctx.fillStyle = p.color;
-                const s = p.r * 0.65;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 8;
+                const s = p.r * 0.62;
                 ctx.beginPath();
                 ctx.moveTo(0, s * 0.4);
                 ctx.bezierCurveTo(-s, -s * 0.5, -s * 1.4, s * 0.6, 0, s * 1.5);
@@ -3169,79 +3280,88 @@ function doPost(e) {
                     p.y += p.vy;
                     if (p.rot !== undefined) p.rot += p.rotSpeed;
 
-                    if (p.y > canvas.height + 24 || p.x < -30 || p.x > canvas.width + 30) {
+                    if (p.y > canvas.height + 28 || p.x < -34 || p.x > canvas.width + 34) {
                         seasonalParticles[i] = createSeasonalParticle(effect, canvas.width, canvas.height, true);
                         continue;
                     }
 
                     if (effect === 'christmas') {
-                        if (p.isCrystal) {
-                            drawCrystal(p);
+                        if (p.kind === 'crystal') {
+                            drawBranchedSnowflake(p, isDark);
+                        } else if (p.kind === 'star') {
+                            const twinkle = p.alpha * (0.6 + 0.4 * Math.sin(p.swayPhase * 2));
+                            drawFourPointStar(p.x, p.y, p.r, '#fde68a', twinkle, p.rot);
                         } else {
+                            const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 1.6);
+                            if (isDark) {
+                                grad.addColorStop(0, `rgba(255, 255, 255, ${p.alpha})`);
+                                grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                            } else {
+                                grad.addColorStop(0, `rgba(186, 230, 253, ${Math.min(0.95, p.alpha + 0.15)})`);
+                                grad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+                            }
                             ctx.beginPath();
-                            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                            ctx.fillStyle = isDark
-                                ? `rgba(255, 255, 255, ${p.alpha})`
-                                : `rgba(186, 230, 253, ${Math.min(0.95, p.alpha + 0.15)})`;
-                            ctx.shadowColor = isDark ? 'rgba(255,255,255,0.65)' : 'rgba(56,189,248,0.45)';
-                            ctx.shadowBlur = 6;
+                            ctx.arc(p.x, p.y, p.r * 1.6, 0, Math.PI * 2);
+                            ctx.fillStyle = grad;
                             ctx.fill();
-                            ctx.shadowBlur = 0;
+                        }
+                    } else if (effect === 'tet' || effect === 'blossom') {
+                        if (p.isSparkle) {
+                            drawFourPointStar(p.x, p.y, p.r, '#fde047', p.alpha * 0.85, p.rot);
+                        } else {
+                            drawFivePetalFlower(p);
                         }
                     } else if (effect === 'valentine') {
                         drawHeart(p);
                     } else if (effect === 'newyear') {
-                        ctx.save();
-                        ctx.translate(p.x, p.y);
-                        ctx.rotate(p.rot);
-                        ctx.globalAlpha = p.alpha;
-                        ctx.fillStyle = p.color;
-                        ctx.fillRect(-p.r, -p.r * 0.45, p.r * 2, p.r * 0.9);
-                        ctx.restore();
+                        if (p.isStar) {
+                            drawFourPointStar(p.x, p.y, p.r, p.color, p.alpha, p.rot);
+                        } else {
+                            ctx.save();
+                            ctx.translate(p.x, p.y);
+                            ctx.rotate(p.rot);
+                            ctx.globalAlpha = p.alpha;
+                            ctx.fillStyle = p.color;
+                            ctx.fillRect(-p.r, -p.r * 0.35, p.r * 2, p.r * 0.7);
+                            ctx.restore();
+                        }
                     } else if (effect === 'midautumn') {
-                        ctx.save();
-                        ctx.translate(p.x, p.y);
-                        ctx.globalAlpha = p.alpha;
-                        ctx.fillStyle = p.color;
-                        ctx.shadowColor = p.color;
-                        ctx.shadowBlur = 8;
                         if (p.isLantern) {
-                            ctx.fillRect(-p.r * 0.7, -p.r, p.r * 1.4, p.r * 1.8);
+                            drawMiniLantern(p);
                         } else {
-                            ctx.beginPath();
-                            ctx.arc(0, 0, p.r * 0.55, 0, Math.PI * 2);
-                            ctx.fill();
+                            drawFourPointStar(p.x, p.y, p.r * 0.9, p.color, p.alpha, p.swayPhase * 0.4);
                         }
-                        ctx.restore();
                     } else if (effect === 'summer') {
-                        ctx.save();
-                        ctx.translate(p.x, p.y);
-                        ctx.globalAlpha = p.alpha;
-                        ctx.fillStyle = p.color;
                         if (p.isSunMote) {
-                            ctx.shadowColor = p.color;
-                            ctx.shadowBlur = 10;
+                            const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+                            grad.addColorStop(0, p.color);
+                            grad.addColorStop(1, 'rgba(255,255,255,0)');
+                            ctx.save();
+                            ctx.globalAlpha = p.alpha;
+                            ctx.fillStyle = grad;
                             ctx.beginPath();
-                            ctx.arc(0, 0, p.r * 0.75, 0, Math.PI * 2);
+                            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
                             ctx.fill();
+                            ctx.restore();
                         } else {
-                            ctx.rotate(p.rot || 0);
-                            ctx.beginPath();
-                            ctx.ellipse(0, 0, p.r * 1.2, p.r * 0.5, 0, 0, Math.PI * 2);
-                            ctx.fill();
+                            drawLeaf(p);
                         }
-                        ctx.restore();
                     } else {
-                        // tet, blossom, halloween petals/leaves
-                        ctx.save();
-                        ctx.translate(p.x, p.y);
-                        ctx.rotate(p.rot || 0);
-                        ctx.globalAlpha = p.alpha;
-                        ctx.fillStyle = p.color;
-                        ctx.beginPath();
-                        ctx.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, Math.PI * 2);
-                        ctx.fill();
-                        ctx.restore();
+                        // halloween
+                        if (p.isWisp) {
+                            const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+                            grad.addColorStop(0, p.color);
+                            grad.addColorStop(1, 'rgba(0,0,0,0)');
+                            ctx.save();
+                            ctx.globalAlpha = p.alpha * 0.7;
+                            ctx.fillStyle = grad;
+                            ctx.beginPath();
+                            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.restore();
+                        } else {
+                            drawLeaf(p);
+                        }
                     }
                 }
                 seasonalAnimFrameId = requestAnimationFrame(step);
@@ -3509,8 +3629,140 @@ function doPost(e) {
         let bgmMasterGain = null;
         let bgmLoopTimer = null;
         let bgmCustomAudioEl = null;
+        let ytBgmPlayer = null;
+        let ytApiLoadPromise = null;
         let isBgmPlaying = false;
         let bgmStepIndex = 0;
+
+        function extractYouTubeInfo(rawUrl) {
+            const urlStr = (rawUrl || '').trim();
+            if (!urlStr) return null;
+            try {
+                const u = new URL(urlStr);
+                const host = u.hostname.replace(/^www\./, '').toLowerCase();
+                const isYt = host === 'youtu.be' || host.endsWith('youtube.com');
+                if (!isYt) return null;
+                let videoId = '';
+                if (host === 'youtu.be') {
+                    videoId = u.pathname.replace(/^\//, '').split('/')[0];
+                } else if (u.pathname.startsWith('/shorts/') || u.pathname.startsWith('/embed/') || u.pathname.startsWith('/live/')) {
+                    videoId = u.pathname.split('/')[2] || '';
+                } else {
+                    videoId = u.searchParams.get('v') || '';
+                }
+                const listId = u.searchParams.get('list') || '';
+                if (!videoId && !listId) return null;
+                return { videoId, listId };
+            } catch {
+                return null;
+            }
+        }
+
+        function updateBgmUrlHint() {
+            const input = document.getElementById('cfgBgmCustomUrl');
+            const hint = document.getElementById('cfgBgmUrlHint');
+            if (!input || !hint) return;
+            const val = input.value.trim();
+            if (!val) {
+                hint.textContent = 'Hỗ trợ link YouTube (youtube.com, youtu.be, music.youtube.com) hoặc link file .mp3 / .ogg.';
+                hint.className = 'text-[10px] text-slate-500 dark:text-slate-400 mt-1';
+                return;
+            }
+            const yt = extractYouTubeInfo(val);
+            if (yt) {
+                hint.textContent = `✅ Đã nhận diện link YouTube${yt.videoId ? ` (ID: ${yt.videoId})` : ' (Playlist)'}.`;
+                hint.className = 'text-[10px] text-emerald-600 dark:text-emerald-400 font-medium mt-1';
+            } else {
+                hint.textContent = '🔗 Sẽ phát như đường dẫn file nhạc trực tiếp (.mp3 / .ogg).';
+                hint.className = 'text-[10px] text-slate-500 dark:text-slate-400 mt-1';
+            }
+        }
+
+        function ensureYouTubeApiLoaded() {
+            if (window.YT && window.YT.Player) return Promise.resolve();
+            if (ytApiLoadPromise) return ytApiLoadPromise;
+            ytApiLoadPromise = new Promise((resolve, reject) => {
+                const prevReady = window.onYouTubeIframeAPIReady;
+                window.onYouTubeIframeAPIReady = () => {
+                    if (typeof prevReady === 'function') prevReady();
+                    resolve();
+                };
+                const existing = document.querySelector('script[src*="youtube.com/iframe_api"]');
+                if (!existing) {
+                    const tag = document.createElement('script');
+                    tag.src = 'https://www.youtube.com/iframe_api';
+                    tag.async = true;
+                    tag.onerror = () => reject(new Error('YouTube API blocked'));
+                    document.head.appendChild(tag);
+                }
+                setTimeout(() => {
+                    if (window.YT && window.YT.Player) resolve();
+                }, 4000);
+            });
+            return ytApiLoadPromise;
+        }
+
+        async function playYouTubeBgm(ytInfo, volume) {
+            try {
+                await ensureYouTubeApiLoaded();
+            } catch {
+                showToast('Không tải được trình phát YouTube. Hãy kiểm tra mạng.');
+                return;
+            }
+            if (!window.YT || !window.YT.Player) {
+                showToast('Trình phát YouTube chưa sẵn sàng, vui lòng thử lại sau giây lát.');
+                return;
+            }
+
+            const vol = Math.max(5, Math.min(100, Number(volume || 25)));
+            if (ytBgmPlayer && typeof ytBgmPlayer.loadVideoById === 'function') {
+                ytBgmPlayer.setVolume(vol);
+                if (ytInfo.listId && !ytInfo.videoId) {
+                    ytBgmPlayer.loadPlaylist({ list: ytInfo.listId, listType: 'playlist' });
+                } else {
+                    ytBgmPlayer.loadVideoById(ytInfo.videoId);
+                }
+                ytBgmPlayer.playVideo();
+                isBgmPlaying = true;
+                updateBgmButtonUI();
+                return;
+            }
+
+            const playerVars = {
+                autoplay: 1,
+                controls: 0,
+                loop: 1,
+                playsinline: 1,
+                origin: window.location.origin
+            };
+            if (ytInfo.listId) {
+                playerVars.listType = 'playlist';
+                playerVars.list = ytInfo.listId;
+            } else if (ytInfo.videoId) {
+                playerVars.playlist = ytInfo.videoId;
+            }
+
+            ytBgmPlayer = new YT.Player('ytBgmPlayer', {
+                height: '1',
+                width: '1',
+                videoId: ytInfo.videoId || undefined,
+                playerVars,
+                events: {
+                    onReady: (ev) => {
+                        ev.target.setVolume(vol);
+                        ev.target.playVideo();
+                        isBgmPlaying = true;
+                        updateBgmButtonUI();
+                    },
+                    onError: () => {
+                        stopBackgroundMusic();
+                        showToast('Video YouTube này không cho phép nhúng phát nhạc. Hãy chọn video nhạc Lo-fi/Noel khác!');
+                    }
+                }
+            });
+            isBgmPlaying = true;
+            updateBgmButtonUI();
+        }
 
         // Soft pentatonic/festive frequencies (Hz) for gentle music-box / ambient chords
         const BGM_MELODIES = {
@@ -3588,6 +3840,11 @@ function doPost(e) {
             const customUrl = (customUrlOverride ?? studentConfig.bgmCustomUrl ?? '').trim();
 
             if (rawPreset === 'custom' && customUrl) {
+                const ytInfo = extractYouTubeInfo(customUrl);
+                if (ytInfo) {
+                    playYouTubeBgm(ytInfo, volume);
+                    return;
+                }
                 if (!bgmCustomAudioEl) {
                     bgmCustomAudioEl = new Audio();
                     bgmCustomAudioEl.loop = true;
@@ -3600,7 +3857,7 @@ function doPost(e) {
                 }).catch(() => {
                     isBgmPlaying = false;
                     updateBgmButtonUI();
-                    showToast('Không thể phát link nhạc này. Hãy kiểm tra URL MP3/OGG.');
+                    showToast('Không thể phát link nhạc này. Hãy kiểm tra URL YouTube hoặc MP3/OGG.');
                 });
                 return;
             }
@@ -3641,6 +3898,9 @@ function doPost(e) {
             if (bgmCustomAudioEl) {
                 try { bgmCustomAudioEl.pause(); } catch (e) {}
             }
+            if (ytBgmPlayer && typeof ytBgmPlayer.pauseVideo === 'function') {
+                try { ytBgmPlayer.pauseVideo(); } catch (e) {}
+            }
             isBgmPlaying = false;
             if (!keepBtnState) updateBgmButtonUI();
         }
@@ -3673,6 +3933,9 @@ function doPost(e) {
             if (lbl) lbl.textContent = `${val}%`;
             if (bgmCustomAudioEl && isBgmPlaying) {
                 bgmCustomAudioEl.volume = Math.max(0.02, Math.min(1, Number(val) / 100));
+            }
+            if (ytBgmPlayer && typeof ytBgmPlayer.setVolume === 'function') {
+                try { ytBgmPlayer.setVolume(Math.max(5, Math.min(100, Number(val)))); } catch (e) {}
             }
         }
 
