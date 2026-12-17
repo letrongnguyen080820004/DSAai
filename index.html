@@ -1113,6 +1113,31 @@ function doPost(e) {
             }
         }
 
+        function normalizeDsaUnitName(text) {
+            if (!text) return text;
+            return String(text)
+                .replace(/Phòng\s+[Cc]hăm\s+sóc\s+và\s+[Hh]ỗ\s+trợ\s+người\s+học/gi, 'Ban Chăm sóc và Hỗ trợ người học')
+                .replace(/Phòng\s+[Cc]hăm\s+sóc\s+người\s+học/gi, 'Ban Chăm sóc người học');
+        }
+
+        function normalizeConfigUnitNames(cfg) {
+            if (!cfg || typeof cfg !== 'object') return cfg;
+            ['title', 'subtitle', 'description', 'bannerText', 'knowledgeBase', 'systemInstruction'].forEach((key) => {
+                if (typeof cfg[key] === 'string') cfg[key] = normalizeDsaUnitName(cfg[key]);
+            });
+            if (Array.isArray(cfg.qaScenarios)) {
+                cfg.qaScenarios = cfg.qaScenarios.map((sc) => {
+                    if (!sc || typeof sc !== 'object') return sc;
+                    return {
+                        ...sc,
+                        question: typeof sc.question === 'string' ? normalizeDsaUnitName(sc.question) : sc.question,
+                        answer: typeof sc.answer === 'string' ? normalizeDsaUnitName(sc.answer) : sc.answer
+                    };
+                });
+            }
+            return cfg;
+        }
+
         function applyRemoteConfigSnapshot(remoteData) {
             if (!remoteData || typeof remoteData !== 'object' || !remoteData.title) return false;
             const currentTs = Number(studentConfig._updatedAt || 0);
@@ -1136,6 +1161,7 @@ function doPost(e) {
                     ? remoteData.annualEvents
                     : JSON.parse(JSON.stringify(DEFAULT_ANNUAL_EVENTS))
             };
+            normalizeConfigUnitNames(studentConfig);
             try { localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(studentConfig)); } catch (e) {}
             applyRoleUI();
             return true;
@@ -1324,6 +1350,7 @@ function doPost(e) {
                                 : JSON.parse(JSON.stringify(DEFAULT_ANNUAL_EVENTS))
                         };
                     }
+                    normalizeConfigUnitNames(studentConfig);
                 }
             } catch (e) {}
 
@@ -1353,6 +1380,7 @@ function doPost(e) {
                                     ? remoteCfg.annualEvents
                                     : JSON.parse(JSON.stringify(DEFAULT_ANNUAL_EVENTS))
                             };
+                            normalizeConfigUnitNames(studentConfig);
                             localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(studentConfig));
                         }
                     }
@@ -1364,8 +1392,12 @@ function doPost(e) {
                 if (savedChats) {
                     const parsedChats = JSON.parse(savedChats);
                     if (parsedChats && typeof parsedChats === 'object') {
-                        chatHistories.student = Array.isArray(parsedChats.student) ? parsedChats.student : [];
-                        chatHistories.manager = Array.isArray(parsedChats.manager) ? parsedChats.manager : [];
+                        chatHistories.student = Array.isArray(parsedChats.student)
+                            ? parsedChats.student.map(m => (m && typeof m.text === 'string' ? { ...m, text: normalizeDsaUnitName(m.text) } : m))
+                            : [];
+                        chatHistories.manager = Array.isArray(parsedChats.manager)
+                            ? parsedChats.manager.map(m => (m && typeof m.text === 'string' ? { ...m, text: normalizeDsaUnitName(m.text) } : m))
+                            : [];
                     }
                 }
             } catch (e) {}
@@ -1376,7 +1408,7 @@ function doPost(e) {
             const hotline = studentConfig.supportHotline || '1900 636 976';
             const fanpage = studentConfig.supportFanpage || 'https://www.facebook.com/DSA.UEH';
 
-            return `${(mainBody || '').trim()}\n\n` +
+            return `${normalizeDsaUnitName((mainBody || '').trim())}\n\n` +
                 `> **Thông tin liên hệ hỗ trợ trực tiếp Ban Chăm sóc và Hỗ trợ người học (DSA - UEH):**\n` +
                 `> - **Số điện thoại trực tiếp:** ${phone}\n` +
                 `> - **Tổng đài hỗ trợ:** ${hotline}\n` +
