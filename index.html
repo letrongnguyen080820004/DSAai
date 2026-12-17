@@ -16,6 +16,8 @@
     <!-- PDF.js & Mammoth.js for extracting text from PDF & DOCX documents -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <!-- SheetJS for Excel (.xlsx/.xls/.csv) Q&A Template Download & Import -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <!-- Firebase Compat SDK (Works seamlessly on file://, Live Server, and GitHub Pages) -->
     <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-auth-compat.js"></script>
@@ -555,13 +557,24 @@
                                 3. Kịch bản Câu hỏi & Trả lời sẵn (Ưu tiên số 1)
                             </h4>
                             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                Khi sinh viên gõ từ khóa, hệ thống sẽ tự gợi ý câu hỏi và trả lời ngay theo nội dung bạn cài đặt dưới đây.
+                                Khi sinh viên gõ từ khóa, hệ thống sẽ tự gợi ý câu hỏi và trả lời ngay theo nội dung dưới đây. Có thể nhập nhanh hàng loạt từ file Excel với 3 cột: <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">Tu_khoa</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">Cau_hoi</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">Cau_tra_loi</code>.
                             </p>
                         </div>
-                        <button type="button" onclick="addQaScenario()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1 shadow-sm">
-                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                            <span>Thêm kịch bản</span>
-                        </button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="downloadQaExcelTemplate()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors" title="Tải file Excel mẫu có sẵn 3 cột để điền dữ liệu">
+                                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"></i>
+                                <span>Tải mẫu Excel</span>
+                            </button>
+                            <button type="button" onclick="document.getElementById('importQaExcelInput').click()" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors" title="Nhập danh sách câu trả lời nhanh từ file Excel (.xlsx, .xls, .csv)">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                                <span>Nhập Excel (.xlsx)</span>
+                            </button>
+                            <input type="file" id="importQaExcelInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleImportQaExcel(event)" />
+                            <button type="button" onclick="addQaScenario()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1 shadow-sm">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                <span>Thêm kịch bản</span>
+                            </button>
+                        </div>
                     </div>
 
                     <div id="qaScenariosList" class="space-y-3"></div>
@@ -2110,6 +2123,134 @@ function doPost(e) {
         function updateQaScenarioField(index, field, value) {
             if (draftQaScenarios[index]) {
                 draftQaScenarios[index][field] = value;
+            }
+        }
+
+        function downloadQaExcelTemplate() {
+            const sourceRows = (draftQaScenarios && draftQaScenarios.length > 0)
+                ? draftQaScenarios
+                : DEFAULT_STUDENT_CONFIG.qaScenarios;
+
+            const rows = [
+                ['Tu_khoa', 'Cau_hoi', 'Cau_tra_loi'],
+                ...sourceRows.map(sc => [
+                    sc.keywords || '',
+                    sc.question || '',
+                    sc.answer || ''
+                ])
+            ];
+
+            if (window.XLSX) {
+                const ws = XLSX.utils.aoa_to_sheet(rows);
+                ws['!cols'] = [{ wch: 30 }, { wch: 45 }, { wch: 70 }];
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'CauTraLoiNhanh');
+                XLSX.writeFile(wb, 'mau-cau-tra-loi-nhanh-DSA.xlsx');
+                showToast('Đã tải file mẫu Excel (mau-cau-tra-loi-nhanh-DSA.xlsx)!');
+                return;
+            }
+
+            // Fallback CSV with UTF-8 BOM if SheetJS is unavailable
+            const csvEscape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const csvContent = '\uFEFF' + rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'mau-cau-tra-loi-nhanh-DSA.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Đã tải file mẫu CSV (mau-cau-tra-loi-nhanh-DSA.csv)!');
+        }
+
+        async function handleImportQaExcel(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            try {
+                if (!window.XLSX) {
+                    showToast('Thư viện đọc Excel đang tải hoặc bị chặn mạng. Vui lòng kiểm tra kết nối và thử lại!');
+                    event.target.value = '';
+                    return;
+                }
+
+                const buffer = await file.arrayBuffer();
+                const workbook = XLSX.read(buffer, { type: 'array' });
+                const firstSheetName = workbook.SheetNames?.[0];
+                if (!firstSheetName) {
+                    showToast('File Excel không có trang tính (sheet) nào!');
+                    event.target.value = '';
+                    return;
+                }
+
+                const sheet = workbook.Sheets[firstSheetName];
+                const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                if (!Array.isArray(rawRows) || rawRows.length === 0) {
+                    showToast('File Excel đang trống!');
+                    event.target.value = '';
+                    return;
+                }
+
+                const normalizeHeader = (val) => String(val || '').trim().toLowerCase()
+                    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                    .replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '_');
+
+                const firstRowNorm = rawRows[0].map(normalizeHeader);
+                const findCol = (candidates) => firstRowNorm.findIndex(h => candidates.some(c => h === c || h.includes(c)));
+
+                let kwCol = findCol(['tu_khoa', 'keyword', 'keywords']);
+                let qCol = findCol(['cau_hoi', 'question']);
+                let aCol = findCol(['cau_tra_loi', 'tra_loi', 'answer']);
+
+                const hasHeaderRow = kwCol !== -1 || qCol !== -1 || aCol !== -1;
+                if (!hasHeaderRow) {
+                    kwCol = 0;
+                    qCol = 1;
+                    aCol = 2;
+                } else {
+                    if (kwCol === -1) kwCol = 0;
+                    if (qCol === -1) qCol = 1;
+                    if (aCol === -1) aCol = 2;
+                }
+
+                const startIdx = hasHeaderRow ? 1 : 0;
+                let addedCount = 0;
+                let updatedCount = 0;
+
+                for (let i = startIdx; i < rawRows.length; i++) {
+                    const row = rawRows[i];
+                    if (!Array.isArray(row)) continue;
+                    const keywords = String(row[kwCol] ?? '').trim();
+                    const question = normalizeDsaUnitName(String(row[qCol] ?? '').trim());
+                    const answer = normalizeDsaUnitName(String(row[aCol] ?? '').trim());
+
+                    if (!keywords && !question && !answer) continue;
+                    if (!question && !answer) continue;
+
+                    const qLower = question.toLowerCase();
+                    const existingIdx = qLower
+                        ? draftQaScenarios.findIndex(sc => (sc.question || '').trim().toLowerCase() === qLower)
+                        : -1;
+
+                    if (existingIdx !== -1) {
+                        draftQaScenarios[existingIdx] = { keywords, question, answer };
+                        updatedCount++;
+                    } else {
+                        draftQaScenarios.push({ keywords, question, answer });
+                        addedCount++;
+                    }
+                }
+
+                renderQaScenariosList();
+                if (addedCount + updatedCount === 0) {
+                    showToast('Không tìm thấy dòng dữ liệu hợp lệ trong file Excel.');
+                } else {
+                    showToast(`Đã nhập ${addedCount} kịch bản mới và cập nhật ${updatedCount} kịch bản! Nhớ bấm "Lưu & Áp dụng ngay".`);
+                }
+            } catch (err) {
+                showToast('Không thể đọc file Excel. Vui lòng kiểm tra lại định dạng (.xlsx, .xls, .csv)!');
+            } finally {
+                event.target.value = '';
             }
         }
 
