@@ -323,7 +323,7 @@
         <div id="seasonalLightsBar" class="seasonal-lights-bar hidden" aria-hidden="true"></div>
 
         <div class="flex items-center gap-3">
-            <div id="headerLogoBg" class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-ueh-teal via-ueh-tealLight to-ueh-orange ueh-gradient-animate ueh-logo-pulse flex items-center justify-center text-white transition-all select-none">
+            <div id="headerLogoBg" class="w-10 h-10 rounded-2xl overflow-hidden bg-gradient-to-tr from-ueh-teal via-ueh-tealLight to-ueh-orange ueh-gradient-animate ueh-logo-pulse flex items-center justify-center text-white transition-all select-none">
                 <i data-lucide="graduation-cap" class="w-6 h-6"></i>
             </div>
             <div>
@@ -423,7 +423,7 @@
                 <div class="relative w-20 h-20 mx-auto">
                     <div class="absolute inset-0 rounded-3xl bg-gradient-to-tr from-ueh-teal to-ueh-orange opacity-40 ueh-ripple-ring"></div>
                     <div class="relative w-20 h-20 rounded-3xl bg-gradient-to-br from-ueh-teal via-ueh-tealLight to-ueh-orange ueh-gradient-animate p-0.5 shadow-xl shadow-ueh-teal/25">
-                        <div class="w-full h-full bg-white dark:bg-slate-900 rounded-[22px] flex items-center justify-center">
+                        <div id="welcomeAvatarBox" class="w-full h-full bg-white dark:bg-slate-900 rounded-[22px] overflow-hidden flex items-center justify-center">
                             <i data-lucide="graduation-cap" class="w-10 h-10 text-ueh-teal dark:text-teal-300"></i>
                         </div>
                     </div>
@@ -513,16 +513,37 @@
                 <div class="space-y-3">
                     <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
                         <i data-lucide="layout" class="w-4 h-4"></i>
-                        1. Thông tin chào mừng phía Sinh viên
+                        1. Tên Trợ lý, Ảnh Avatar & Thông tin chào mừng
                     </h4>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Tiêu đề chính</label>
+                            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Tên Trợ lý / Tiêu đề chính</label>
                             <input type="text" id="cfgStudentTitle" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:border-indigo-500 focus:outline-none" />
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Dòng trạng thái phụ</label>
                             <input type="text" id="cfgStudentSubtitle" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:border-indigo-500 focus:outline-none" />
+                        </div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-2">
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200">Ảnh Avatar của Trợ lý (Hiển thị ở tiêu đề, màn hình chào và bong bóng chat)</label>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div id="cfgBotAvatarPreview" class="w-14 h-14 rounded-2xl overflow-hidden bg-gradient-to-tr from-ueh-teal to-ueh-orange text-white flex items-center justify-center shrink-0 shadow-sm border border-slate-200 dark:border-slate-700">
+                                <i data-lucide="graduation-cap" class="w-7 h-7"></i>
+                            </div>
+                            <div class="flex-1 min-w-[200px] space-y-2">
+                                <input type="text" id="cfgBotAvatarUrl" oninput="updateBotAvatarPreview()" placeholder="Dán link ảnh (.png, .jpg) hoặc bấm Tải ảnh lên từ máy..." class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:border-indigo-500 focus:outline-none" />
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button type="button" onclick="document.getElementById('cfgBotAvatarFile').click()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors">
+                                        <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                                        <span>Tải ảnh lên</span>
+                                    </button>
+                                    <button type="button" onclick="clearBotAvatar()" class="px-2.5 py-1.5 rounded-lg bg-slate-200/80 hover:bg-slate-300/80 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-medium transition-colors">
+                                        Mặc định
+                                    </button>
+                                    <input type="file" id="cfgBotAvatarFile" accept="image/*" class="hidden" onchange="handleBotAvatarUpload(event)" />
+                                </div>
+                            </div>
                         </div>
                     </div>
                     <div>
@@ -1061,6 +1082,7 @@ function doPost(e) {
             title: "Trợ lý Sinh viên UEH - DSA",
             subtitle: "Tra cứu thông tin & Hỗ trợ sinh viên UEH",
             description: "Tra cứu nhanh các quy định, thủ tục và thông tin hỗ trợ chính thức từ Ban Chăm sóc người học (DSA) - Đại học Kinh tế TP. Hồ Chí Minh (UEH).",
+            botAvatarUrl: "",
             bannerEnabled: true,
             bannerText: "Chào mừng UEHer! Hãy đặt câu hỏi về quy định, thủ tục hoặc thông tin từ DSA UEH nhé.",
             qaScenarios: [
@@ -1138,6 +1160,68 @@ function doPost(e) {
             }
         }
 
+        function renderBotAvatarInnerHtml(iconClass = 'w-4 h-4') {
+            const url = (studentConfig.botAvatarUrl || '').trim();
+            if (url) {
+                return `<img src="${escapeHtml(url)}" alt="Avatar" class="w-full h-full object-cover" />`;
+            }
+            return `<i data-lucide="graduation-cap" class="${iconClass}"></i>`;
+        }
+
+        function updateBotAvatarPreview(urlOverride) {
+            const preview = document.getElementById('cfgBotAvatarPreview');
+            if (!preview) return;
+            const url = (urlOverride !== undefined ? urlOverride : (document.getElementById('cfgBotAvatarUrl')?.value || '')).trim();
+            if (url) {
+                preview.innerHTML = `<img src="${escapeHtml(url)}" alt="Avatar Preview" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<span class=\\'text-[10px] text-white px-1 text-center\\'>Lỗi ảnh</span>'" />`;
+            } else {
+                preview.innerHTML = `<i data-lucide="graduation-cap" class="w-7 h-7"></i>`;
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        function handleBotAvatarUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxDim = 256;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > h && w > maxDim) {
+                        h = Math.round((h * maxDim) / w);
+                        w = maxDim;
+                    } else if (h >= w && h > maxDim) {
+                        w = Math.round((w * maxDim) / h);
+                        h = maxDim;
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.max(1, w);
+                    canvas.height = Math.max(1, h);
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+                    const input = document.getElementById('cfgBotAvatarUrl');
+                    if (input) input.value = dataUrl;
+                    updateBotAvatarPreview(dataUrl);
+                    showToast('Đã tải ảnh avatar lên! Nhớ bấm "Lưu & Áp dụng ngay".');
+                };
+                img.onerror = () => showToast('Không đọc được tệp ảnh này!');
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function clearBotAvatar() {
+            const input = document.getElementById('cfgBotAvatarUrl');
+            if (input) input.value = '';
+            updateBotAvatarPreview('');
+            showToast('Đã đặt lại avatar mặc định. Bấm "Lưu & Áp dụng ngay" để áp dụng.');
+        }
+
         function triggerInitialGreetingIfNeeded() {
             if (hasSentInitialGreeting || isGenerating) return;
             if (Array.isArray(chatHistories.student) && chatHistories.student.length > 0) {
@@ -1145,7 +1229,8 @@ function doPost(e) {
                 return;
             }
             hasSentInitialGreeting = true;
-            const greetingText = `Xin chào UEHer! 👋 Tôi là Trợ lý AI của **Ban Chăm sóc người học (DSA) - UEH**.\n\n` +
+            const botName = (studentConfig.title || 'Trợ lý Sinh viên UEH - DSA').trim();
+            const greetingText = `Xin chào UEHer! 👋 Tôi là **${botName}** thuộc **Ban Chăm sóc người học (DSA) - UEH**.\n\n` +
                 `Bạn có thể nhập trực tiếp câu hỏi hoặc gõ **"/"** để chọn nhanh các câu hỏi mẫu có sẵn. Tôi có thể hỗ trợ gì cho bạn hôm nay?`;
             chatHistories.student.push({ role: 'model', parts: [{ text: greetingText }], isAutoGreeting: true });
             saveChatsToStorage();
@@ -1771,10 +1856,16 @@ function doPost(e) {
             const welcomeTitle = document.getElementById('welcomeTitle');
             const welcomeDescription = document.getElementById('welcomeDescription');
 
+            document.title = studentConfig.title;
             headerTitle.textContent = studentConfig.title;
             headerSubtitle.textContent = isAdminView
                 ? 'Đang ở chế độ Quản trị (Admin) — Thiết lập dữ liệu & kịch bản'
                 : studentConfig.subtitle;
+
+            const headerLogoBg = document.getElementById('headerLogoBg');
+            if (headerLogoBg) headerLogoBg.innerHTML = renderBotAvatarInnerHtml('w-6 h-6');
+            const welcomeAvatarBox = document.getElementById('welcomeAvatarBox');
+            if (welcomeAvatarBox) welcomeAvatarBox.innerHTML = renderBotAvatarInnerHtml('w-10 h-10 text-ueh-teal dark:text-teal-300');
 
             if (isAdminView) {
                 roleBadge.textContent = 'Quản trị viên (Admin)';
@@ -1924,8 +2015,8 @@ function doPost(e) {
                 `;
             } else {
                 row.innerHTML = `
-                    <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-ueh-teal to-ueh-orange text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
-                        <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    <div class="w-8 h-8 rounded-xl overflow-hidden bg-gradient-to-tr from-ueh-teal to-ueh-orange text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                        ${renderBotAvatarInnerHtml('w-4 h-4')}
                     </div>
                     <div class="max-w-[88%] sm:max-w-[82%] rounded-2xl rounded-tl-sm px-4 py-3.5 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm text-sm sm:text-base markdown-body text-slate-800 dark:text-slate-100">
                         ${renderMarkdownContent(text)}
@@ -1960,8 +2051,8 @@ function doPost(e) {
             typingDiv.id = 'typingIndicator';
             typingDiv.className = 'flex items-start gap-3 message-animate';
             typingDiv.innerHTML = `
-                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-ueh-teal to-ueh-orange text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                <div class="w-8 h-8 rounded-xl overflow-hidden bg-gradient-to-tr from-ueh-teal to-ueh-orange text-white flex items-center justify-center shrink-0">
+                    ${renderBotAvatarInnerHtml('w-4 h-4')}
                 </div>
                 <div class="rounded-2xl rounded-tl-sm px-4 py-3.5 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-ueh-teal typing-dot"></span>
@@ -2323,6 +2414,9 @@ function doPost(e) {
             document.getElementById('cfgStudentTitle').value = studentConfig.title;
             document.getElementById('cfgStudentSubtitle').value = studentConfig.subtitle;
             document.getElementById('cfgStudentDesc').value = studentConfig.description;
+            const avatarInput = document.getElementById('cfgBotAvatarUrl');
+            if (avatarInput) avatarInput.value = studentConfig.botAvatarUrl || '';
+            updateBotAvatarPreview(studentConfig.botAvatarUrl || '');
             document.getElementById('cfgBannerEnabled').checked = !!studentConfig.bannerEnabled;
             document.getElementById('cfgBannerText').value = studentConfig.bannerText || '';
 
@@ -2549,6 +2643,8 @@ function doPost(e) {
             studentConfig.title = document.getElementById('cfgStudentTitle').value.trim() || DEFAULT_STUDENT_CONFIG.title;
             studentConfig.subtitle = document.getElementById('cfgStudentSubtitle').value.trim() || DEFAULT_STUDENT_CONFIG.subtitle;
             studentConfig.description = document.getElementById('cfgStudentDesc').value.trim() || DEFAULT_STUDENT_CONFIG.description;
+            const avatarInput = document.getElementById('cfgBotAvatarUrl');
+            if (avatarInput) studentConfig.botAvatarUrl = avatarInput.value.trim();
             studentConfig.bannerEnabled = document.getElementById('cfgBannerEnabled').checked;
             studentConfig.bannerText = document.getElementById('cfgBannerText').value.trim();
 
@@ -2780,8 +2876,9 @@ function doPost(e) {
                 if (isGenerating) return;
                 if (!endSessionPendingExit) {
                     endSessionPendingExit = true;
+                    const botName = (studentConfig.title || 'Trợ lý Sinh viên UEH - DSA').trim();
                     const farewellText = appendMandatoryDsaFooter(
-                        `Cảm ơn bạn đã sử dụng Trợ lý AI của **Ban Chăm sóc người học (DSA) - UEH**! 💙\n\n` +
+                        `Cảm ơn bạn đã sử dụng **${botName}** thuộc **Ban Chăm sóc người học (DSA) - UEH**! 💙\n\n` +
                         `Chúc bạn học tập thật tốt và có nhiều trải nghiệm ý nghĩa tại UEH. Nếu cần hỗ trợ thêm, bạn có thể nhắn tiếp bất cứ lúc nào, hoặc **nhấn nút "Kết thúc" thêm 1 lần nữa để thoát và làm mới phiên trò chuyện**.`
                     );
                     chatHistories.student.push({ role: 'model', parts: [{ text: farewellText }] });
