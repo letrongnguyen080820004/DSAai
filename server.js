@@ -94,8 +94,8 @@ const server = http.createServer(async (req, res) => {
         return res.end();
     }
 
-    // 1. Serve index.html
-    if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
+    // 1. Serve index.html for both Student (/) and Admin (/admin) routes
+    if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html' || pathname === '/admin')) {
         if (!fs.existsSync(INDEX_FILE)) {
             res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
             return res.end('index.html not found');

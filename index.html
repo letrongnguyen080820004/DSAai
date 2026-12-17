@@ -317,7 +317,7 @@
         <div id="seasonalLightsBar" class="seasonal-lights-bar hidden" aria-hidden="true"></div>
 
         <div class="flex items-center gap-3">
-            <div id="headerLogoBg" ondblclick="openAdminGate()" title="Nhấp đúp để mở khu vực Quản trị (Admin)" class="cursor-pointer w-10 h-10 rounded-2xl bg-gradient-to-tr from-ueh-teal via-ueh-tealLight to-ueh-orange ueh-gradient-animate ueh-logo-pulse flex items-center justify-center text-white transition-all select-none">
+            <div id="headerLogoBg" class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-ueh-teal via-ueh-tealLight to-ueh-orange ueh-gradient-animate ueh-logo-pulse flex items-center justify-center text-white transition-all select-none">
                 <i data-lucide="graduation-cap" class="w-6 h-6"></i>
             </div>
             <div>
@@ -333,10 +333,10 @@
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-2">
-            <!-- Admin Entry Button -->
-            <button type="button" id="adminAccessBtn" onclick="openAdminGate()" class="ueh-btn-shimmer px-2.5 sm:px-3 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 dark:bg-slate-800 dark:hover:bg-indigo-500/20 dark:text-slate-200 dark:hover:text-indigo-300 border border-slate-200/80 dark:border-slate-700 transition-all flex items-center gap-1.5 text-xs font-semibold" title="Đăng nhập khu vực Quản trị (Admin)">
+            <!-- Admin Entry Button (Only shown on /admin route when not yet unlocked) -->
+            <button type="button" id="adminAccessBtn" onclick="openAdminGate()" class="ueh-btn-shimmer hidden px-2.5 sm:px-3 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 dark:bg-slate-800 dark:hover:bg-indigo-500/20 dark:text-slate-200 dark:hover:text-indigo-300 border border-slate-200/80 dark:border-slate-700 transition-all items-center gap-1.5 text-xs font-semibold" title="Đăng nhập khu vực Quản trị (Admin)">
                 <i data-lucide="shield-check" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
-                <span>Admin</span>
+                <span>Đăng nhập Admin</span>
             </button>
 
             <!-- Manager Config Button (Only visible when Admin is unlocked) -->
@@ -1644,6 +1644,11 @@ function doPost(e) {
             bar.classList.add('flex');
         }
 
+        function isAdminRoute() {
+            const p = window.location.pathname.replace(/\/+$/, '');
+            return p.endsWith('/admin') || new URLSearchParams(window.location.search).get('admin') === '1';
+        }
+
         function applyRoleUI() {
             const isAdminView = isManagerUnlocked && currentRole === 'manager';
             const headerTitle = document.getElementById('headerTitle');
@@ -1676,8 +1681,13 @@ function doPost(e) {
             } else {
                 roleBadge.textContent = 'Sinh viên UEH';
                 roleBadge.className = 'text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full bg-ueh-orange/15 text-ueh-orange dark:bg-ueh-orange/25 dark:text-orange-300 border border-ueh-orange/30';
-                adminAccessBtn.classList.remove('hidden');
-                adminAccessBtn.classList.add('flex');
+                if (isAdminRoute()) {
+                    adminAccessBtn.classList.remove('hidden');
+                    adminAccessBtn.classList.add('flex');
+                } else {
+                    adminAccessBtn.classList.add('hidden');
+                    adminAccessBtn.classList.remove('flex');
+                }
                 openConfigBtn.classList.add('hidden');
                 openConfigBtn.classList.remove('flex');
                 backToStudentBtn.classList.add('hidden');
@@ -1996,6 +2006,10 @@ function doPost(e) {
         }
 
         function exitAdminToStudentView() {
+            if (isAdminRoute() && window.location.protocol.startsWith('http')) {
+                window.open('/', '_blank');
+                return;
+            }
             currentRole = 'student';
             applyRoleUI();
             showToast('Đang xem giao diện phía Sinh viên.');
@@ -2005,7 +2019,12 @@ function doPost(e) {
             isManagerUnlocked = false;
             currentRole = 'student';
             applyRoleUI();
-            showToast('Đã khóa phiên Quản trị và quay về trang Sinh viên.');
+            if (isAdminRoute()) {
+                openAdminGate();
+                showToast('Đã khóa phiên Quản trị.');
+            } else {
+                showToast('Đã khóa phiên Quản trị và quay về trang Sinh viên.');
+            }
         }
 
         function renderQaScenariosList() {
@@ -3408,8 +3427,7 @@ function doPost(e) {
             // Re-check annual event schedule every 60s so day transitions update automatically
             setInterval(applySeasonalSchedule, 60000);
 
-            const params = new URLSearchParams(window.location.search);
-            if (params.get('admin') === '1') {
+            if (isAdminRoute()) {
                 openAdminGate();
             }
         }
