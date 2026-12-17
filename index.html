@@ -327,9 +327,9 @@
                 <i data-lucide="graduation-cap" class="w-6 h-6"></i>
             </div>
             <div class="min-w-0">
-                <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight flex flex-wrap items-center gap-2">
+                <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight flex items-center gap-2">
                     <span id="headerTitle" class="text-ueh-teal dark:text-teal-300 truncate">Trợ Lý Sinh Viên UEH</span>
-                    <span id="roleBadge" class="shrink-0 whitespace-nowrap text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full bg-ueh-orange/15 text-ueh-orange dark:bg-ueh-orange/25 dark:text-orange-300 border border-ueh-orange/30">Sinh viên UEH</span>
+                    <span id="roleBadge" class="inline-flex items-center leading-none shrink-0 whitespace-nowrap text-[10px] uppercase tracking-wider font-semibold px-2 py-1 rounded-full bg-ueh-orange/15 text-ueh-orange dark:bg-ueh-orange/25 dark:text-orange-300 border border-ueh-orange/30">Sinh viên UEH</span>
                 </h1>
                 <p class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 min-w-0">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse shrink-0"></span>
@@ -354,13 +354,13 @@
             <!-- Switch to Student View Button (Only visible when Admin is unlocked) -->
             <button type="button" id="backToStudentBtn" onclick="exitAdminToStudentView()" title="Xem trang Sinh viên" class="hidden whitespace-nowrap shrink-0 px-2.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-ueh-teal dark:bg-teal-500/15 dark:hover:bg-teal-500/25 dark:text-teal-300 border border-teal-200/70 dark:border-teal-500/30 transition-all items-center gap-1.5 text-xs font-semibold">
                 <i data-lucide="eye" class="w-4 h-4 shrink-0"></i>
-                <span class="hidden xl:inline">Xem trang SV</span>
+                <span class="hidden md:inline">Xem trang SV</span>
             </button>
 
             <!-- Lock Admin Session Button (Only visible when Admin is unlocked) -->
             <button type="button" id="lockManagerBtn" onclick="lockManagerSession()" title="Khóa phiên Quản trị (Admin)" class="hidden whitespace-nowrap shrink-0 px-2.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:text-amber-300 border border-amber-200/70 dark:border-amber-500/30 transition-all items-center gap-1.5 text-xs font-semibold">
                 <i data-lucide="lock" class="w-4 h-4 shrink-0"></i>
-                <span class="hidden xl:inline">Khóa Admin</span>
+                <span class="hidden lg:inline">Khóa Admin</span>
             </button>
 
             <!-- AI Mode Toggle Button (OFF = AI based on DSA documents; ON = Full Gemini AI) -->
@@ -1141,6 +1141,7 @@ function doPost(e) {
         const STORAGE_CHAT_KEY = 'ueh_dsa_standalone_chats_v3';
         const STORAGE_THEME_KEY = 'ueh_dsa_standalone_theme_v3';
         const STORAGE_AI_MODE_KEY = 'ueh_dsa_ai_open_mode_v1';
+        const SESSION_ADMIN_KEY = 'ueh_dsa_admin_unlocked_v1';
         const SHARED_SERVER_API = '/api/ueh-dsa-config';
         const DEFAULT_CLOUD_BLOB_URL = '';
 
@@ -1888,6 +1889,7 @@ function doPost(e) {
         }
 
         function applyRoleUI() {
+            const isAdminPage = isAdminRoute();
             const isAdminView = isManagerUnlocked && currentRole === 'manager';
             const headerTitle = document.getElementById('headerTitle');
             const headerSubtitle = document.getElementById('headerSubtitle');
@@ -1901,11 +1903,15 @@ function doPost(e) {
             const welcomeTitle = document.getElementById('welcomeTitle');
             const welcomeDescription = document.getElementById('welcomeDescription');
 
-            document.title = studentConfig.title;
+            document.title = isAdminPage ? `Admin — ${studentConfig.title}` : studentConfig.title;
             headerTitle.textContent = studentConfig.title;
-            headerSubtitle.textContent = isAdminView
-                ? 'Đang ở chế độ Quản trị (Admin) — Thiết lập dữ liệu & kịch bản'
-                : studentConfig.subtitle;
+            if (isAdminView) {
+                headerSubtitle.textContent = 'Đang ở chế độ Quản trị (Admin) — Thiết lập dữ liệu & kịch bản';
+            } else if (isAdminPage) {
+                headerSubtitle.textContent = 'Khu vực Quản trị (Admin) — Vui lòng đăng nhập để cấu hình';
+            } else {
+                headerSubtitle.textContent = studentConfig.subtitle;
+            }
 
             const headerLogoBg = document.getElementById('headerLogoBg');
             if (headerLogoBg) headerLogoBg.innerHTML = renderBotAvatarInnerHtml('w-6 h-6');
@@ -1916,24 +1922,31 @@ function doPost(e) {
 
             if (isAdminView) {
                 roleBadge.textContent = 'Quản trị viên (Admin)';
-                roleBadge.className = 'text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 border border-indigo-300/50';
+                roleBadge.className = 'inline-flex items-center leading-none shrink-0 whitespace-nowrap text-[10px] uppercase tracking-wider font-semibold px-2 py-1 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 border border-indigo-300/50';
                 adminAccessBtn.classList.add('hidden');
+                adminAccessBtn.classList.remove('flex');
                 openConfigBtn.classList.remove('hidden');
                 openConfigBtn.classList.add('flex');
                 backToStudentBtn.classList.remove('hidden');
                 backToStudentBtn.classList.add('flex');
                 lockManagerBtn.classList.remove('hidden');
                 lockManagerBtn.classList.add('flex');
+            } else if (isAdminPage) {
+                roleBadge.textContent = 'Quản trị viên (Admin)';
+                roleBadge.className = 'inline-flex items-center leading-none shrink-0 whitespace-nowrap text-[10px] uppercase tracking-wider font-semibold px-2 py-1 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 border border-indigo-300/50';
+                adminAccessBtn.classList.remove('hidden');
+                adminAccessBtn.classList.add('flex');
+                openConfigBtn.classList.add('hidden');
+                openConfigBtn.classList.remove('flex');
+                backToStudentBtn.classList.add('hidden');
+                backToStudentBtn.classList.remove('flex');
+                lockManagerBtn.classList.add('hidden');
+                lockManagerBtn.classList.remove('flex');
             } else {
                 roleBadge.textContent = 'Sinh viên UEH';
-                roleBadge.className = 'text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full bg-ueh-orange/15 text-ueh-orange dark:bg-ueh-orange/25 dark:text-orange-300 border border-ueh-orange/30';
-                if (isAdminRoute()) {
-                    adminAccessBtn.classList.remove('hidden');
-                    adminAccessBtn.classList.add('flex');
-                } else {
-                    adminAccessBtn.classList.add('hidden');
-                    adminAccessBtn.classList.remove('flex');
-                }
+                roleBadge.className = 'inline-flex items-center leading-none shrink-0 whitespace-nowrap text-[10px] uppercase tracking-wider font-semibold px-2 py-1 rounded-full bg-ueh-orange/15 text-ueh-orange dark:bg-ueh-orange/25 dark:text-orange-300 border border-ueh-orange/30';
+                adminAccessBtn.classList.add('hidden');
+                adminAccessBtn.classList.remove('flex');
                 openConfigBtn.classList.add('hidden');
                 openConfigBtn.classList.remove('flex');
                 backToStudentBtn.classList.add('hidden');
@@ -2233,6 +2246,7 @@ function doPost(e) {
             if (entered === expected) {
                 isManagerUnlocked = true;
                 currentRole = 'manager';
+                try { sessionStorage.setItem(SESSION_ADMIN_KEY, '1'); } catch (e) {}
                 closePasscodeModal();
                 applyRoleUI();
                 openManagerConfigModal();
@@ -2265,6 +2279,7 @@ function doPost(e) {
         function lockManagerSession() {
             isManagerUnlocked = false;
             currentRole = 'student';
+            try { sessionStorage.removeItem(SESSION_ADMIN_KEY); } catch (e) {}
             applyRoleUI();
             if (isAdminRoute()) {
                 openAdminGate();
@@ -4133,13 +4148,21 @@ function doPost(e) {
             updateAiModeButtonUI();
 
             await loadStandaloneState();
+            if (isAdminRoute()) {
+                try {
+                    if (sessionStorage.getItem(SESSION_ADMIN_KEY) === '1') {
+                        isManagerUnlocked = true;
+                        currentRole = 'manager';
+                    }
+                } catch (e) {}
+            }
             applyRoleUI();
             await initSharedCloudSync();
 
             // Re-check annual event schedule every 60s so day transitions update automatically
             setInterval(applySeasonalSchedule, 60000);
 
-            if (isAdminRoute()) {
+            if (isAdminRoute() && !isManagerUnlocked) {
                 openAdminGate();
             }
         }
