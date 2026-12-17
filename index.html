@@ -731,6 +731,9 @@
                                 <button type="button" onclick="refreshServerStatus()" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                                     Kiểm tra
                                 </button>
+                                <button type="button" onclick="testGeminiServerConnection()" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors">
+                                    Test Gemini AI
+                                </button>
                                 <a id="serverBackupLink" href="/api/backup" class="hidden px-2 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">
                                     Tải Backup Server
                                 </a>
@@ -902,20 +905,23 @@ function doPost(e) {
     <!-- Input Area (Sticky Bottom with Live Keyword Suggestions) -->
     <footer class="sticky bottom-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-ueh-teal/15 dark:border-slate-800 px-4 py-3 sm:py-3.5 shrink-0 z-20">
         <div class="max-w-3xl mx-auto">
-            <!-- Live Keyword Auto-Suggestions Bar -->
-            <div id="keywordSuggestionBar" class="hidden mb-2 flex-wrap items-center gap-1.5">
-                <span class="text-[11px] font-semibold text-ueh-teal dark:text-teal-300 flex items-center gap-1 mr-1">
-                    <i data-lucide="zap" class="w-3.5 h-3.5 text-ueh-orange"></i>
-                    <span>Gợi ý câu hỏi sẵn:</span>
-                </span>
-                <div id="keywordSuggestionChips" class="flex flex-wrap gap-1.5"></div>
+            <!-- Slash (/) Predefined Q&A Picker Panel -->
+            <div id="keywordSuggestionBar" class="hidden mb-2 max-h-60 overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-ueh-teal/25 dark:border-slate-700 shadow-lg p-2 space-y-1.5">
+                <div class="flex items-center justify-between px-2 py-1 border-b border-slate-100 dark:border-slate-800">
+                    <span class="text-[11px] font-semibold text-ueh-teal dark:text-teal-300 flex items-center gap-1">
+                        <i data-lucide="zap" class="w-3.5 h-3.5 text-ueh-orange"></i>
+                        <span>Câu hỏi mẫu có sẵn (chọn hoặc tiếp tục gõ để lọc):</span>
+                    </span>
+                    <span class="text-[10px] text-slate-400">ESC để đóng</span>
+                </div>
+                <div id="keywordSuggestionChips" class="flex flex-col gap-1"></div>
             </div>
 
             <div id="chatForm" class="relative flex items-end gap-2 bg-slate-100/90 dark:bg-slate-800/90 border border-ueh-teal/25 dark:border-slate-700 focus-within:border-ueh-teal dark:focus-within:border-ueh-tealLight focus-within:ring-2 focus-within:ring-ueh-orange/25 rounded-2xl p-2 transition-all">
                 <textarea 
                     id="messageInput" 
                     rows="1" 
-                    placeholder="Nhập từ khóa hoặc đặt câu hỏi về quy định, học bổng, hỗ trợ sinh viên UEH..."
+                    placeholder='Nhập câu hỏi cho Trợ lý AI hoặc gõ "/" để chọn câu hỏi mẫu có sẵn...'
                     class="w-full max-h-36 bg-transparent border-0 focus:ring-0 focus:outline-none resize-none py-2 px-3 text-sm sm:text-base text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 leading-relaxed"
                 ></textarea>
                 <button 
@@ -1552,41 +1558,42 @@ function doPost(e) {
                 .join('\n');
 
             return `${studentConfig.systemInstruction}\n\n` +
-                `THỨ TỰ ƯU TIÊN TRẢ LỜI BẮT BUỘC:\n` +
-                `1. Ưu tiên cao nhất: Sử dụng đúng câu trả lời trong KỊCH BẢN CÓ SẴN nếu trùng chủ đề.\n` +
-                `2. Ưu tiên thứ hai: Tra cứu và tổng hợp chính xác từ KHO DỮ LIỆU & TÀI LIỆU ĐÍNH KÈM dưới đây.\n` +
-                `3. Ưu tiên thứ ba: Nếu câu hỏi mở rộng ngoài tài liệu, hãy hỗ trợ giải đáp lịch sự, chuẩn xác theo kiến thức của bạn nhưng không bịa đặt quy định nội bộ sai lệch của UEH.\n` +
-                `4. Trả lời bằng tiếng Việt rõ ràng, định dạng Markdown dễ đọc (không cần tự viết lại khối thông tin liên hệ DSA ở cuối vì hệ thống sẽ tự động gắn).\n\n` +
+                `NGUYÊN TẮC BẮT BUỘC KHI PHÂN TÍCH & TRẢ LỜI:\n` +
+                `1. Bạn là Trợ lý AI chính thức của Ban Chăm sóc người học (DSA) - Đại học Kinh tế TP. Hồ Chí Minh (UEH).\n` +
+                `2. ƯU TIÊN TUYỆT ĐỐI: Đọc hiểu, phân tích và đối chiếu câu hỏi của sinh viên với TÀI LIỆU ĐÍNH KÈM, KHO DỮ LIỆU và KỊCH BẢN CÓ SẴN dưới đây. Khi sử dụng thông tin từ tài liệu đính kèm, hãy nêu rõ tên tài liệu hoặc điều/mục liên quan để sinh viên dễ theo dõi.\n` +
+                `3. XỬ LÝ KHI THIẾU DỮ LIỆU HOẶC KHÔNG CHẮC CHẮN: Nếu câu hỏi không có thông tin trong Tài liệu / Kho dữ liệu / Kịch bản, hoặc bạn không chắc chắn 100% về quy định, số liệu, mức tiền, thời hạn của UEH: TUYỆT ĐỐI KHÔNG tự suy đoán hay bịa đặt thông tin. Hãy trả lời trung thực rằng nội dung này chưa có trong dữ liệu xác thực của hệ thống và hướng dẫn sinh viên liên hệ trực tiếp Ban Chăm sóc người học (DSA - UEH) qua thông tin liên hệ bên dưới để được giải đáp chính xác.\n` +
+                `4. Hiểu đúng ý định ngay cả khi sinh viên viết tắt, hỏi ngắn gọn hoặc có câu hỏi nối tiếp theo ngữ cảnh cuộc trò chuyện.\n` +
+                `5. Trả lời bằng tiếng Việt lịch sự, rõ ràng, trình bày Markdown gọn gàng (không cần tự viết lại khối thông tin liên hệ DSA ở cuối vì hệ thống sẽ tự động gắn).\n\n` +
                 `=== KỊCH BẢN CÓ SẴN ===\n${scenariosText || '(Trống)'}\n\n` +
                 `=== KHO DỮ LIỆU ===\n${studentConfig.knowledgeBase || '(Trống)'}\n\n` +
-                `=== TÀI LIỆU ===\n${docsText || '(Không có tệp đính kèm)'}`;
+                `=== TÀI LIỆU ĐÍNH KÈM ===\n${docsText || '(Không có tệp đính kèm)'}`;
         }
 
-        // 3-Tier Priority Engine: (1) Predefined Scenarios -> (2) Admin Docs/Knowledge -> (3) Gemini AI
+        // AI-First Engine: (1) Exact selected sample Q&A -> (2) Gemini AI analyzing uploaded docs/KB/scenarios -> (3) Local fallback if AI offline
         async function resolveAssistantReply(contents) {
-            const lastUserMsg = contents[contents.length - 1]?.parts?.[0]?.text || '';
+            const rawUserMsg = contents[contents.length - 1]?.parts?.[0]?.text || '';
+            const normalizedMsg = rawUserMsg.trim().startsWith('/')
+                ? rawUserMsg.trim().slice(1).trim()
+                : rawUserMsg.trim();
 
-            // Tier 1: Predefined Q&A Scenarios
-            const matchedScenario = matchPredefinedScenario(lastUserMsg);
-            if (matchedScenario) {
-                await new Promise(resolve => setTimeout(resolve, 220));
-                return appendMandatoryDsaFooter(matchedScenario.answer);
+            // Step 1: Exact match for predefined sample Q&A selected from "/" menu or quick prompts
+            const scenarios = Array.isArray(studentConfig.qaScenarios) ? studentConfig.qaScenarios : [];
+            const exactQ = normalizedMsg.toLowerCase();
+            if (exactQ) {
+                const exactMatch = scenarios.find(sc => sc && sc.answer && (sc.question || '').trim().toLowerCase() === exactQ);
+                if (exactMatch) {
+                    await new Promise(resolve => setTimeout(resolve, 180));
+                    return appendMandatoryDsaFooter(exactMatch.answer);
+                }
             }
 
-            // Tier 2: Admin Provided Documents & Knowledge Base
-            const kbAnswer = searchAdminKnowledgeBase(lastUserMsg);
-            if (kbAnswer) {
-                await new Promise(resolve => setTimeout(resolve, 250));
-                return appendMandatoryDsaFooter(kbAnswer);
-            }
-
-            // Tier 3: Gemini AI (gemini-3-flash-preview) — prefer Server Proxy (/api/gemini) so API key stays private, fallback to client key
+            // Step 2 (Primary): Use Gemini AI to understand the question and analyze uploaded docs + KB + scenarios
             const activeApiKey = (studentConfig.geminiApiKey || INTEGRATED_GEMINI_KEY || '').trim();
             const canUseServerProxy = window.location.protocol.startsWith('http') && !window.location.hostname.includes('github.io');
             const payload = {
                 contents: contents,
                 systemInstruction: { parts: [{ text: buildStudentSystemInstruction() }] },
-                generationConfig: { temperature: 0.35 }
+                generationConfig: { temperature: 0.2 }
             };
 
             if (canUseServerProxy) {
@@ -1607,34 +1614,52 @@ function doPost(e) {
             }
 
             if (activeApiKey) {
-                const endpointUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(activeApiKey)}`;
-                const delays = [800, 1600, 3200];
-                for (let attempt = 0; attempt <= delays.length; attempt++) {
-                    try {
-                        const response = await fetch(endpointUrl, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(payload)
-                        });
-                        if (response.ok) {
-                            const data = await response.json();
-                            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-                            if (text && text.trim()) {
-                                return appendMandatoryDsaFooter(text.trim());
+                const fallbackModels = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3-flash-preview'];
+                for (const modelName of fallbackModels) {
+                    const endpointUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(activeApiKey)}`;
+                    let stopAllModels = false;
+                    const delays = [600, 1200];
+                    for (let attempt = 0; attempt <= delays.length; attempt++) {
+                        try {
+                            const response = await fetch(endpointUrl, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(payload)
+                            });
+                            if (response.ok) {
+                                const data = await response.json();
+                                const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                                if (text && text.trim()) {
+                                    return appendMandatoryDsaFooter(text.trim());
+                                }
+                            } else if (response.status === 400 || response.status === 401 || response.status === 403) {
+                                stopAllModels = true;
+                                break;
+                            } else {
+                                break;
                             }
-                        } else if (response.status === 400 || response.status === 403) {
-                            break;
+                        } catch (err) {}
+                        if (attempt < delays.length) {
+                            await new Promise(resolve => setTimeout(resolve, delays[attempt]));
                         }
-                    } catch (err) {}
-                    if (attempt < delays.length) {
-                        await new Promise(resolve => setTimeout(resolve, delays[attempt]));
                     }
+                    if (stopAllModels) break;
                 }
             }
 
-            // Fallback message when outside documents and Gemini API Key is not yet set
-            const fallbackBody = `Hiện tại nội dung bạn hỏi **chưa có trong kịch bản hoặc tài liệu tra cứu trực tiếp** của hệ thống.\n\n` +
-                `Bạn có thể thử nhập từ khóa ngắn gọn hơn (ví dụ: *xác nhận sinh viên, học bổng, tư vấn tâm lý, giờ làm việc*) hoặc liên hệ trực tiếp chuyên viên **DSA - UEH** để được hỗ trợ ngay.`;
+            // Step 3: Offline fallback only when Gemini AI is unavailable or fails
+            const matchedScenario = matchPredefinedScenario(normalizedMsg);
+            if (matchedScenario) {
+                return appendMandatoryDsaFooter(matchedScenario.answer);
+            }
+
+            const kbAnswer = searchAdminKnowledgeBase(normalizedMsg);
+            if (kbAnswer) {
+                return appendMandatoryDsaFooter(kbAnswer);
+            }
+
+            const fallbackBody = `Hiện tại hệ thống chưa thể xác thực đầy đủ câu trả lời cho nội dung bạn hỏi (hoặc kết nối AI đang tạm gián đoạn).\n\n` +
+                `Bạn vui lòng gõ **"/"** để chọn nhanh các câu hỏi mẫu có sẵn hoặc liên hệ trực tiếp **Ban Chăm sóc người học (DSA - UEH)** qua thông tin dưới đây để được hỗ trợ chính xác nhất.`;
             return appendMandatoryDsaFooter(fallbackBody);
         }
 
@@ -1647,46 +1672,49 @@ function doPost(e) {
             const chipsContainer = document.getElementById('keywordSuggestionChips');
             if (!bar || !chipsContainer) return;
 
-            const query = (rawInput || '').trim().toLowerCase();
-            if (query.length < 2) {
+            const trimmedStart = (rawInput || '').trimStart();
+            if (!trimmedStart.startsWith('/')) {
                 bar.classList.add('hidden');
-                bar.classList.remove('flex');
+                bar.classList.remove('block');
                 chipsContainer.innerHTML = '';
                 return;
             }
 
+            const filterText = trimmedStart.slice(1).trim().toLowerCase();
             const scenarios = Array.isArray(studentConfig.qaScenarios) ? studentConfig.qaScenarios : [];
             const matched = scenarios.filter(sc => {
                 if (!sc || !sc.question) return false;
+                if (!filterText) return true;
                 const combined = `${sc.keywords || ''} ${sc.question || ''}`.toLowerCase();
-                return combined.includes(query) || query.split(/\s+/).some(tok => tok.length >= 2 && combined.includes(tok));
-            }).slice(0, 4);
-
-            if (matched.length === 0) {
-                bar.classList.add('hidden');
-                bar.classList.remove('flex');
-                chipsContainer.innerHTML = '';
-                return;
-            }
-
-            chipsContainer.innerHTML = '';
-            matched.forEach(sc => {
-                const chip = document.createElement('button');
-                chip.type = 'button';
-                chip.className = 'px-2.5 py-1 rounded-full text-xs font-medium bg-ueh-teal/10 hover:bg-ueh-teal text-ueh-teal hover:text-white dark:bg-teal-500/20 dark:hover:bg-teal-500 dark:text-teal-200 border border-ueh-teal/25 transition-colors text-left';
-                chip.textContent = sc.question;
-                chip.addEventListener('click', () => {
-                    messageInput.value = sc.question;
-                    bar.classList.add('hidden');
-                    bar.classList.remove('flex');
-                    sendBtn.disabled = false;
-                    handleSendMessage();
-                });
-                chipsContainer.appendChild(chip);
+                return combined.includes(filterText) || filterText.split(/\s+/).some(tok => tok.length >= 2 && combined.includes(tok));
             });
 
+            chipsContainer.innerHTML = '';
+            if (matched.length === 0) {
+                chipsContainer.innerHTML = `<p class="px-2 py-1.5 text-xs text-slate-500 dark:text-slate-400 italic">Không tìm thấy câu hỏi mẫu khớp — nhấn Enter để hỏi trực tiếp Gemini AI.</p>`;
+            } else {
+                matched.forEach(sc => {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'w-full px-3 py-2 rounded-xl text-left bg-slate-50 hover:bg-ueh-teal/10 dark:bg-slate-800/70 dark:hover:bg-teal-500/20 border border-slate-200/70 dark:border-slate-700/70 hover:border-ueh-teal/40 transition-colors flex flex-col gap-0.5';
+                    const kwLabel = (sc.keywords || '').trim();
+                    chip.innerHTML = `
+                        <span class="text-xs font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(sc.question)}</span>
+                        ${kwLabel ? `<span class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Từ khóa: ${escapeHtml(kwLabel)}</span>` : ''}
+                    `;
+                    chip.addEventListener('click', () => {
+                        messageInput.value = sc.question;
+                        bar.classList.add('hidden');
+                        bar.classList.remove('block');
+                        sendBtn.disabled = false;
+                        handleSendMessage();
+                    });
+                    chipsContainer.appendChild(chip);
+                });
+            }
+
             bar.classList.remove('hidden');
-            bar.classList.add('flex');
+            bar.classList.add('block');
         }
 
         function isAdminRoute() {
@@ -1926,7 +1954,7 @@ function doPost(e) {
             const suggestionBar = document.getElementById('keywordSuggestionBar');
             if (suggestionBar) {
                 suggestionBar.classList.add('hidden');
-                suggestionBar.classList.remove('flex');
+                suggestionBar.classList.remove('block', 'flex');
             }
 
             messageInput.value = '';
@@ -2331,6 +2359,30 @@ function doPost(e) {
             }
         }
 
+        async function testGeminiServerConnection() {
+            const statusText = document.getElementById('serverStatusText');
+            if (!window.location.protocol.startsWith('http') || window.location.hostname.includes('github.io')) {
+                showToast('Chức năng test Server chỉ hoạt động khi chạy qua server.js (localhost hoặc Render).');
+                return;
+            }
+            if (statusText) statusText.textContent = 'Đang kiểm tra kết nối tới Gemini AI...';
+            try {
+                const res = await fetch('/api/test-gemini', { cache: 'no-store' });
+                const data = await res.json();
+                if (data.ok) {
+                    const msg = `✅ Gemini AI hoạt động tốt (Model: ${data.model})`;
+                    if (statusText) statusText.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-semibold">${msg}</span>`;
+                    showToast(msg);
+                } else {
+                    const errMsg = `❌ Lỗi Gemini AI (${data.status || 'ERR'}): ${data.error || 'Không xác định'}`;
+                    if (statusText) statusText.innerHTML = `<span class="text-rose-600 dark:text-rose-400 font-semibold">${escapeHtml(errMsg)}</span>`;
+                    showToast(errMsg);
+                }
+            } catch (e) {
+                showToast('Không thể kết nối tới /api/test-gemini trên Server.');
+            }
+        }
+
         function closeManagerConfigModal() {
             const modal = document.getElementById('managerConfigModal');
             modal.classList.add('hidden');
@@ -2662,6 +2714,14 @@ function doPost(e) {
             });
 
             messageInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    const bar = document.getElementById('keywordSuggestionBar');
+                    if (bar) {
+                        bar.classList.add('hidden');
+                        bar.classList.remove('block');
+                    }
+                    return;
+                }
                 if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
                     if (sendBtn && !sendBtn.disabled) handleSendMessage();

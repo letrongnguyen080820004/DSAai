@@ -81,6 +81,33 @@ function readRequestBody(req, maxBytes = 10 * 1024 * 1024) {
     });
 }
 
+const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3-flash-preview'];
+
+async function callGeminiWithFallback(apiKey, rawBody) {
+    let lastResult = { ok: false, status: 502, model: GEMINI_MODELS[0], text: JSON.stringify({ error: { message: 'Không thể kết nối Gemini API.' } }) };
+    for (const model of GEMINI_MODELS) {
+        try {
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const upstream = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: rawBody
+            });
+            const dataText = await upstream.text();
+            lastResult = { ok: upstream.ok, status: upstream.status, model, text: dataText };
+            if (upstream.ok) {
+                return lastResult;
+            }
+            if (upstream.status === 400 || upstream.status === 401 || upstream.status === 403) {
+                return lastResult;
+            }
+        } catch (err) {
+            lastResult = { ok: false, status: 502, model, text: JSON.stringify({ error: { message: err.message } }) };
+        }
+    }
+    return lastResult;
+}
+
 const server = http.createServer(async (req, res) => {
     const reqUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     const pathname = reqUrl.pathname;
@@ -151,7 +178,7 @@ const server = http.createServer(async (req, res) => {
         }
     }
 
-    // 4. Secure Gemini AI proxy (all users share the server's API key)
+    // 4. Secure Gemini AI proxy (all users share the server's API key, with model fallback)
     if (req.method === 'POST' && pathname === '/api/gemini') {
         const apiKey = getActiveGeminiKey();
         if (!apiKey) {
@@ -159,21 +186,38 @@ const server = http.createServer(async (req, res) => {
         }
         try {
             const raw = await readRequestBody(req);
-            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
-            const upstream = await fetch(endpoint, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: raw
-            });
-            const dataText = await upstream.text();
-            res.writeHead(upstream.status, {
+            const result = await callGeminiWithFallback(apiKey, raw);
+            res.writeHead(result.status, {
                 'Content-Type': 'application/json; charset=utf-8',
-                'Access-Control-Allow-Origin': '*'
+                'Access-Control-Allow-Origin': '*',
+                'X-Gemini-Model': result.model || ''
             });
-            return res.end(dataText);
+            return res.end(result.text);
         } catch (err) {
             return sendJson(res, 502, { error: 'Lỗi kết nối Gemini API: ' + err.message });
         }
+    }
+
+    // 4B. Test Gemini API connectivity & key validity for Admin dashboard
+    if (req.method === 'GET' && pathname === '/api/test-gemini') {
+        const apiKey = getActiveGeminiKey();
+        if (!apiKey) {
+            return sendJson(res, 200, { ok: false, status: 503, error: 'Chưa cấu hình GEMINI_API_KEY trên Server.' });
+        }
+        const testPayload = JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: 'Trả lời ngắn: OK' }] }],
+            generationConfig: { temperature: 0, maxOutputTokens: 16 }
+        });
+        const result = await callGeminiWithFallback(apiKey, testPayload);
+        if (result.ok) {
+            return sendJson(res, 200, { ok: true, model: result.model });
+        }
+        let errMsg = `HTTP ${result.status}`;
+        try {
+            const parsed = JSON.parse(result.text);
+            if (parsed?.error?.message) errMsg = parsed.error.message;
+        } catch {}
+        return sendJson(res, 200, { ok: false, status: result.status, model: result.model, error: errMsg });
     }
 
     // 5. Server & Data Status endpoint for Admin dashboard
