@@ -1333,10 +1333,12 @@ function doPost(e) {
                     if (res.ok) {
                         const payload = await res.json();
                         const remoteCfg = payload && payload.config ? payload.config : payload;
-                        if (remoteCfg && typeof remoteCfg === 'object' && remoteCfg.title) {
+                        if (remoteCfg && typeof remoteCfg === 'object' && (remoteCfg.title || remoteCfg.appsScriptUrl)) {
                             studentConfig = {
                                 ...DEFAULT_STUDENT_CONFIG,
                                 ...remoteCfg,
+                                geminiApiKey: (remoteCfg.geminiApiKey || '').trim() || studentConfig.geminiApiKey || DEFAULT_STUDENT_CONFIG.geminiApiKey || INTEGRATED_GEMINI_KEY || '',
+                                appsScriptUrl: (remoteCfg.appsScriptUrl || '').trim() || studentConfig.appsScriptUrl || DEFAULT_STUDENT_CONFIG.appsScriptUrl || INTEGRATED_APPS_SCRIPT_URL || '',
                                 qaScenarios: Array.isArray(remoteCfg.qaScenarios)
                                     ? remoteCfg.qaScenarios
                                     : DEFAULT_STUDENT_CONFIG.qaScenarios,

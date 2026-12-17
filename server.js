@@ -107,8 +107,18 @@ const server = http.createServer(async (req, res) => {
     // 2. Get shared config (never expose server-side geminiApiKey to students)
     if (req.method === 'GET' && pathname === '/api/ueh-dsa-config') {
         const cfg = readJsonSafe(CONFIG_FILE, null);
-        if (!cfg) return sendJson(res, 200, {});
-        const safeCfg = { ...cfg, geminiApiKey: '' };
+        const envScriptUrl = (process.env.APPS_SCRIPT_URL || '').trim();
+        if (!cfg) {
+            if (envScriptUrl) {
+                return sendJson(res, 200, { config: { appsScriptUrl: envScriptUrl } });
+            }
+            return sendJson(res, 200, {});
+        }
+        const safeCfg = {
+            ...cfg,
+            geminiApiKey: '',
+            appsScriptUrl: (cfg.appsScriptUrl || envScriptUrl || '').trim()
+        };
         return sendJson(res, 200, { config: safeCfg });
     }
 
