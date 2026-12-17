@@ -363,6 +363,12 @@
                 <span class="hidden lg:inline">Khóa Admin</span>
             </button>
 
+            <!-- AI Mode Toggle Button (OFF = AI based on DSA documents; ON = Full Gemini AI) -->
+            <button type="button" id="aiModeToggleBtn" onclick="toggleAiOpenMode()" title="Bật: Sử dụng Gemini AI mở rộng | Tắt: AI chỉ trả lời dựa trên tài liệu DSA" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-teal-50 dark:bg-slate-800 dark:hover:bg-teal-500/20 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 transition-all flex items-center gap-1.5 text-xs font-semibold">
+                <span id="aiModeToggleDot" class="w-2 h-2 rounded-full bg-ueh-teal inline-block"></span>
+                <span id="aiModeToggleLabel">AI: Tài liệu</span>
+            </button>
+
             <!-- End Session Button (1st click: thank-you reply; 2nd click: exit & reset) -->
             <button type="button" id="endSessionBtn" title="Nhấn 1 lần để gửi lời cảm ơn, nhấn lần 2 để thoát và làm mới" class="px-2.5 py-2 rounded-xl text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10 border border-rose-200/60 dark:border-rose-500/20 transition-colors flex items-center gap-1.5 text-xs font-semibold">
                 <i data-lucide="log-out" class="w-4 h-4"></i>
@@ -1134,6 +1140,7 @@ function doPost(e) {
         const STORAGE_CONFIG_KEY = 'ueh_dsa_standalone_config_v3';
         const STORAGE_CHAT_KEY = 'ueh_dsa_standalone_chats_v3';
         const STORAGE_THEME_KEY = 'ueh_dsa_standalone_theme_v3';
+        const STORAGE_AI_MODE_KEY = 'ueh_dsa_ai_open_mode_v1';
         const SHARED_SERVER_API = '/api/ueh-dsa-config';
         const DEFAULT_CLOUD_BLOB_URL = '';
 
@@ -1153,6 +1160,32 @@ function doPost(e) {
         let isGenerating = false;
         let hasSentInitialGreeting = false;
         let endSessionPendingExit = false;
+        let isAiOpenMode = false;
+
+        function updateAiModeButtonUI() {
+            const btn = document.getElementById('aiModeToggleBtn');
+            const dot = document.getElementById('aiModeToggleDot');
+            const lbl = document.getElementById('aiModeToggleLabel');
+            if (!btn || !dot || !lbl) return;
+            if (isAiOpenMode) {
+                lbl.textContent = 'Gemini AI: Bật';
+                btn.className = 'px-2.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-ueh-teal text-white border border-transparent shadow-sm transition-all flex items-center gap-1.5 text-xs font-semibold';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-300 inline-block animate-pulse';
+            } else {
+                lbl.textContent = 'AI: Tài liệu';
+                btn.className = 'px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-teal-50 dark:bg-slate-800 dark:hover:bg-teal-500/20 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 transition-all flex items-center gap-1.5 text-xs font-semibold';
+                dot.className = 'w-2 h-2 rounded-full bg-ueh-teal inline-block';
+            }
+        }
+
+        function toggleAiOpenMode() {
+            isAiOpenMode = !isAiOpenMode;
+            try { localStorage.setItem(STORAGE_AI_MODE_KEY, isAiOpenMode ? '1' : '0'); } catch (e) {}
+            updateAiModeButtonUI();
+            showToast(isAiOpenMode
+                ? 'Đã BẬT Gemini AI mở rộng (ưu tiên tài liệu DSA + hỗ trợ kiến thức chung).'
+                : 'Đã chuyển về AI: Tài liệu (chỉ trả lời dựa trên tài liệu & dữ liệu DSA).');
+        }
 
         function resetEndSessionButtonState() {
             endSessionPendingExit = false;
@@ -1679,11 +1712,18 @@ function doPost(e) {
                 .map((s, i) => `Kịch bản #${i + 1} (Từ khóa: ${s.keywords}): Hỏi: "${s.question}" -> Đáp: ${s.answer}`)
                 .join('\n');
 
+            const modeInstruction = isAiOpenMode
+                ? `CHẾ ĐỘ HIỆN TẠI: GEMINI AI MỞ RỘNG (BẬT)\n` +
+                  `2. ƯU TIÊN TRƯỚC HẾT: Khi câu hỏi liên quan đến UEH, DSA, học vụ, học bổng hoặc quy định nhà trường, hãy ưu tiên tra cứu và đối chiếu chính xác theo TÀI LIỆU ĐÍNH KÈM, KHO DỮ LIỆU và KỊCH BẢN CÓ SẴN dưới đây (nêu rõ tên tài liệu/mục liên quan nếu có).\n` +
+                  `3. KIẾN THỨC MỞ RỘNG: Với các câu hỏi về học tập, kỹ năng, viết lách, định hướng, kiến thức chung hoặc ngoài phạm vi tài liệu nội bộ, hãy sử dụng kiến thức của Gemini AI để hỗ trợ giải đáp hữu ích, tự nhiên và chính xác. Tuy nhiên, KHÔNG bịa đặt các quy định, mức tiền hay mốc thời gian nội bộ của UEH nếu không có trong tài liệu; khi không chắc quy định riêng của UEH thì nhắc sinh viên liên hệ Ban Chăm sóc người học (DSA - UEH).`
+                : `CHẾ ĐỘ HIỆN TẠI: AI CHỈ DỰA TRÊN TÀI LIỆU DSA (TẮT AI MỞ RỘNG)\n` +
+                  `2. ƯU TIÊN TUYỆT ĐỐI: CHỈ phân tích và trả lời dựa trên TÀI LIỆU ĐÍNH KÈM, KHO DỮ LIỆU và KỊCH BẢN CÓ SẴN dưới đây. Khi sử dụng thông tin từ tài liệu đính kèm, hãy nêu rõ tên tài liệu hoặc điều/mục liên quan để sinh viên dễ theo dõi.\n` +
+                  `3. XỬ LÝ KHI THIẾU DỮ LIỆU HOẶC KHÔNG CHẮC CHẮN: Nếu câu hỏi không có thông tin trong Tài liệu / Kho dữ liệu / Kịch bản, hoặc bạn không chắc chắn 100%: TUYỆT ĐỐI KHÔNG tự suy đoán, không lấy kiến thức ngoài tài liệu và không bịa đặt thông tin. Hãy trả lời trung thực rằng nội dung này chưa có trong tài liệu của hệ thống và hướng dẫn sinh viên liên hệ trực tiếp Ban Chăm sóc người học (DSA - UEH) qua thông tin liên hệ bên dưới để được giải đáp chính xác.`;
+
             return `${studentConfig.systemInstruction}\n\n` +
                 `NGUYÊN TẮC BẮT BUỘC KHI PHÂN TÍCH & TRẢ LỜI:\n` +
                 `1. Bạn là Trợ lý AI chính thức của Ban Chăm sóc người học (DSA) - Đại học Kinh tế TP. Hồ Chí Minh (UEH).\n` +
-                `2. ƯU TIÊN TUYỆT ĐỐI: Đọc hiểu, phân tích và đối chiếu câu hỏi của sinh viên với TÀI LIỆU ĐÍNH KÈM, KHO DỮ LIỆU và KỊCH BẢN CÓ SẴN dưới đây. Khi sử dụng thông tin từ tài liệu đính kèm, hãy nêu rõ tên tài liệu hoặc điều/mục liên quan để sinh viên dễ theo dõi.\n` +
-                `3. XỬ LÝ KHI THIẾU DỮ LIỆU HOẶC KHÔNG CHẮC CHẮN: Nếu câu hỏi không có thông tin trong Tài liệu / Kho dữ liệu / Kịch bản, hoặc bạn không chắc chắn 100% về quy định, số liệu, mức tiền, thời hạn của UEH: TUYỆT ĐỐI KHÔNG tự suy đoán hay bịa đặt thông tin. Hãy trả lời trung thực rằng nội dung này chưa có trong dữ liệu xác thực của hệ thống và hướng dẫn sinh viên liên hệ trực tiếp Ban Chăm sóc người học (DSA - UEH) qua thông tin liên hệ bên dưới để được giải đáp chính xác.\n` +
+                `${modeInstruction}\n` +
                 `4. Hiểu đúng ý định ngay cả khi sinh viên viết tắt, hỏi ngắn gọn hoặc có câu hỏi nối tiếp theo ngữ cảnh cuộc trò chuyện.\n` +
                 `5. Trả lời bằng tiếng Việt lịch sự, rõ ràng, trình bày Markdown gọn gàng (không cần tự viết lại khối thông tin liên hệ DSA ở cuối vì hệ thống sẽ tự động gắn).\n\n` +
                 `=== KỊCH BẢN CÓ SẴN ===\n${scenariosText || '(Trống)'}\n\n` +
@@ -1718,7 +1758,7 @@ function doPost(e) {
             const payload = {
                 contents: apiContents,
                 systemInstruction: { parts: [{ text: buildStudentSystemInstruction() }] },
-                generationConfig: { temperature: 0.2 }
+                generationConfig: { temperature: isAiOpenMode ? 0.5 : 0.15 }
             };
 
             if (canUseServerProxy) {
@@ -4088,7 +4128,9 @@ function doPost(e) {
                 if (savedTheme === 'dark' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
                     htmlEl.classList.add('dark');
                 }
+                isAiOpenMode = localStorage.getItem(STORAGE_AI_MODE_KEY) === '1';
             } catch (e) {}
+            updateAiModeButtonUI();
 
             await loadStandaloneState();
             applyRoleUI();
