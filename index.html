@@ -550,6 +550,10 @@
                         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Lời chào giới thiệu cho Sinh viên</label>
                         <textarea id="cfgStudentDesc" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:border-indigo-500 focus:outline-none"></textarea>
                     </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Dòng ghi chú chân trang</label>
+                        <input type="text" id="cfgFooterNote" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:border-indigo-500 focus:outline-none" />
+                    </div>
                 </div>
 
                 <hr class="border-slate-200 dark:border-slate-800" />
@@ -960,8 +964,8 @@ function doPost(e) {
                     <i data-lucide="send" class="w-4 h-4 sm:w-5 sm:h-5"></i>
                 </button>
             </div>
-            <p class="text-[11px] text-center text-slate-400 dark:text-slate-500 mt-2">
-                Hệ thống Hỗ trợ Sinh viên UEH - DSA • Bạn có thể đặt nhiều câu hỏi liên tiếp hoặc nhấn <strong>Kết thúc</strong> ở góc trên để làm mới.
+            <p id="footerNoteText" class="text-[11px] text-center text-slate-400 dark:text-slate-500 mt-2">
+                © Hệ thống Hỗ trợ Sinh viên UEH - DSA. Sản phẩm do Ban Chăm sóc người học (UEH - DSA) phát triển.
             </p>
         </div>
     </footer>
@@ -1082,6 +1086,7 @@ function doPost(e) {
             title: "Trợ lý Sinh viên UEH - DSA",
             subtitle: "Tra cứu thông tin & Hỗ trợ sinh viên UEH",
             description: "Tra cứu nhanh các quy định, thủ tục và thông tin hỗ trợ chính thức từ Ban Chăm sóc người học (DSA) - Đại học Kinh tế TP. Hồ Chí Minh (UEH).",
+            footerNote: "© Hệ thống Hỗ trợ Sinh viên UEH - DSA. Sản phẩm do Ban Chăm sóc người học (UEH - DSA) phát triển.",
             botAvatarUrl: "",
             bannerEnabled: true,
             bannerText: "Chào mừng UEHer! Hãy đặt câu hỏi về quy định, thủ tục hoặc thông tin từ DSA UEH nhé.",
@@ -1866,6 +1871,8 @@ function doPost(e) {
             if (headerLogoBg) headerLogoBg.innerHTML = renderBotAvatarInnerHtml('w-6 h-6');
             const welcomeAvatarBox = document.getElementById('welcomeAvatarBox');
             if (welcomeAvatarBox) welcomeAvatarBox.innerHTML = renderBotAvatarInnerHtml('w-10 h-10 text-ueh-teal dark:text-teal-300');
+            const footerNoteEl = document.getElementById('footerNoteText');
+            if (footerNoteEl) footerNoteEl.textContent = (studentConfig.footerNote || DEFAULT_STUDENT_CONFIG.footerNote);
 
             if (isAdminView) {
                 roleBadge.textContent = 'Quản trị viên (Admin)';
@@ -2414,6 +2421,8 @@ function doPost(e) {
             document.getElementById('cfgStudentTitle').value = studentConfig.title;
             document.getElementById('cfgStudentSubtitle').value = studentConfig.subtitle;
             document.getElementById('cfgStudentDesc').value = studentConfig.description;
+            const footerNoteInput = document.getElementById('cfgFooterNote');
+            if (footerNoteInput) footerNoteInput.value = studentConfig.footerNote || DEFAULT_STUDENT_CONFIG.footerNote;
             const avatarInput = document.getElementById('cfgBotAvatarUrl');
             if (avatarInput) avatarInput.value = studentConfig.botAvatarUrl || '';
             updateBotAvatarPreview(studentConfig.botAvatarUrl || '');
@@ -2643,6 +2652,8 @@ function doPost(e) {
             studentConfig.title = document.getElementById('cfgStudentTitle').value.trim() || DEFAULT_STUDENT_CONFIG.title;
             studentConfig.subtitle = document.getElementById('cfgStudentSubtitle').value.trim() || DEFAULT_STUDENT_CONFIG.subtitle;
             studentConfig.description = document.getElementById('cfgStudentDesc').value.trim() || DEFAULT_STUDENT_CONFIG.description;
+            const footerNoteInput = document.getElementById('cfgFooterNote');
+            if (footerNoteInput) studentConfig.footerNote = footerNoteInput.value.trim() || DEFAULT_STUDENT_CONFIG.footerNote;
             const avatarInput = document.getElementById('cfgBotAvatarUrl');
             if (avatarInput) studentConfig.botAvatarUrl = avatarInput.value.trim();
             studentConfig.bannerEnabled = document.getElementById('cfgBannerEnabled').checked;
